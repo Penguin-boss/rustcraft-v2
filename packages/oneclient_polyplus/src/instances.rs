@@ -103,10 +103,6 @@ async fn send(
     if plus_blocked() {
         return Err(PlusError::ConsentRequired);
     }
-    if account.is_some_and(|account| !account.is_microsoft()) {
-        return Err(PlusError::OfflineAccount);
-    }
-
     let url = format!("{}{path}", base_url());
     let mut stale: Option<String> = None;
     loop {

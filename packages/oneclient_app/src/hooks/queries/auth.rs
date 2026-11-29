@@ -1,29 +1,12 @@
-use std::sync::Mutex;
-
 use freya::query::{
     Mutation, MutationCapability, MutationStateData, QueriesStorage, Query, QueryCapability,
     UseMutation, UseQuery, use_mutation, use_query,
 };
-use oneclient_auth::{AccountKind, MicrosoftLoginSession, MinecraftAccount};
+use oneclient_auth::MinecraftAccount;
 use oneclient_core::LauncherError;
 use uuid::Uuid;
 
 const SIGN_OUT_LEAVE_LIMIT: std::time::Duration = std::time::Duration::from_secs(10);
-
-static HANDLED_LOGIN_CODE: Mutex<Option<String>> = Mutex::new(None);
-
-pub fn login_code_already_handled(user_code: &str) -> bool {
-    let mut handled = HANDLED_LOGIN_CODE.lock().unwrap();
-    if handled.as_deref() == Some(user_code) {
-        return true;
-    }
-    *handled = Some(user_code.to_string());
-    false
-}
-
-pub fn reset_login_code_dedup() {
-    *HANDLED_LOGIN_CODE.lock().unwrap() = None;
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ListAccountsKeys;
@@ -123,115 +106,6 @@ pub async fn invalidate_auth_queries(account_id: Option<Uuid>) {
     }
     if let Some(id) = account_id {
         QueriesStorage::<AccountQuery>::invalidate_matching(AccountKeys { id }).await;
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct BeginMicrosoftLoginMutation;
-
-impl MutationCapability for BeginMicrosoftLoginMutation {
-    type Ok = MicrosoftLoginSession;
-    type Err = LauncherError;
-    type Keys = ();
-
-    async fn run(&self, _keys: &Self::Keys) -> Result<Self::Ok, Self::Err> {
-        Ok(crate::launcher::state()?
-            .auth
-            .begin_microsoft_login()
-            .await?)
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct FinishMicrosoftLoginMutation;
-
-impl MutationCapability for FinishMicrosoftLoginMutation {
-    type Ok = MinecraftAccount;
-    type Err = LauncherError;
-    type Keys = MicrosoftLoginSession;
-
-    async fn run(&self, flow: &Self::Keys) -> Result<Self::Ok, Self::Err> {
-        Ok(crate::launcher::state()?
-            .auth
-            .finish_microsoft_login(flow.clone())
-            .await?)
-    }
-
-    async fn on_settled(&self, _keys: &Self::Keys, result: &Result<Self::Ok, Self::Err>) {
-        if let Ok(account) = result {
-            invalidate_auth_queries(Some(account.id)).await;
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct CancelMicrosoftLoginMutation;
-
-/// Keyed by the session's CSRF state token
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct CancelMicrosoftLoginKeys {
-    pub state_token: String,
-}
-
-impl MutationCapability for CancelMicrosoftLoginMutation {
-    type Ok = ();
-    type Err = LauncherError;
-    type Keys = CancelMicrosoftLoginKeys;
-
-    async fn run(&self, keys: &Self::Keys) -> Result<Self::Ok, Self::Err> {
-        crate::launcher::state()?
-            .auth
-            .cancel_microsoft_login(&keys.state_token)
-            .await;
-        Ok(())
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct AddMicrosoftAccountMutation;
-
-impl MutationCapability for AddMicrosoftAccountMutation {
-    type Ok = MinecraftAccount;
-    type Err = LauncherError;
-    type Keys = ();
-
-    async fn run(&self, _keys: &Self::Keys) -> Result<Self::Ok, Self::Err> {
-        let state = crate::launcher::state()?;
-        let flow = state.auth.begin_microsoft_login().await?;
-        Ok(state.auth.finish_microsoft_login(flow).await?)
-    }
-
-    async fn on_settled(&self, _keys: &Self::Keys, result: &Result<Self::Ok, Self::Err>) {
-        if let Ok(account) = result {
-            invalidate_auth_queries(Some(account.id)).await;
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct AddOfflineAccountMutation;
-
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct AddOfflineAccountKeys {
-    pub username: String,
-}
-
-impl MutationCapability for AddOfflineAccountMutation {
-    type Ok = MinecraftAccount;
-    type Err = LauncherError;
-    type Keys = AddOfflineAccountKeys;
-
-    async fn run(&self, keys: &Self::Keys) -> Result<Self::Ok, Self::Err> {
-        Ok(crate::launcher::state()?
-            .auth
-            .add_offline_account(keys.username.clone())
-            .await?)
-    }
-
-    async fn on_settled(&self, _keys: &Self::Keys, result: &Result<Self::Ok, Self::Err>) {
-        if let Ok(account) = result {
-            invalidate_auth_queries(Some(account.id)).await;
-        }
     }
 }
 
@@ -361,26 +235,6 @@ pub type UseSetDefaultAccount = UseMutation<SetDefaultAccountMutation>;
 pub type UseRemoveAccount = UseMutation<RemoveAccountMutation>;
 pub type UseRefreshAccount = UseMutation<RefreshAccountMutation>;
 
-pub fn use_begin_microsoft_login() -> UseMutation<BeginMicrosoftLoginMutation> {
-    use_mutation(Mutation::new(BeginMicrosoftLoginMutation))
-}
-
-pub fn use_finish_microsoft_login() -> UseMutation<FinishMicrosoftLoginMutation> {
-    use_mutation(Mutation::new(FinishMicrosoftLoginMutation))
-}
-
-pub fn use_cancel_microsoft_login() -> UseMutation<CancelMicrosoftLoginMutation> {
-    use_mutation(Mutation::new(CancelMicrosoftLoginMutation))
-}
-
-pub fn use_add_microsoft_account() -> UseMutation<AddMicrosoftAccountMutation> {
-    use_mutation(Mutation::new(AddMicrosoftAccountMutation))
-}
-
-pub fn use_add_offline_account() -> UseMutation<AddOfflineAccountMutation> {
-    use_mutation(Mutation::new(AddOfflineAccountMutation))
-}
-
 pub fn use_remove_account() -> UseMutation<RemoveAccountMutation> {
     use_mutation(Mutation::new(RemoveAccountMutation))
 }
@@ -435,8 +289,4 @@ where
         } => Some(err.clone()),
         _ => None,
     }
-}
-
-pub fn accounts_have_microsoft(accounts: &[MinecraftAccount]) -> bool {
-    accounts.iter().any(|a| a.kind == AccountKind::Microsoft)
 }

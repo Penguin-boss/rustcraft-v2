@@ -1,7 +1,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Hosts that are out of bounds for someone who didn't accept TOS
-const GATED_DOMAINS: &[&str] = &["polyfrost.org", "sentry.io"];
+const GATED_DOMAINS: &[&str] = &["polyfrost.org"];
 
 /// Hosts that are allowed even if someone didn't accept TOS
 const ALLOWED_HOSTS: &[&str] = &[
@@ -56,13 +56,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn gates_polyfrost_services_and_the_crash_reporter() {
+    fn gates_polyfrost_services() {
         for host in [
             "polyfrost.org",
             "plus.polyfrost.org",
             "PLUS.POLYFROST.ORG",
             "plus.polyfrost.org.",
-            "o4511714343124992.ingest.us.sentry.io",
         ] {
             assert!(is_gated_host(host), "expected {host} to be gated");
         }
@@ -79,7 +78,6 @@ mod tests {
             "github.com",
             "notpolyfrost.org",
             "polyfrost.org.attacker.com",
-            "evil-sentry.io.attacker.com",
         ] {
             assert!(!is_gated_host(host), "unexpected gate on {host}");
         }

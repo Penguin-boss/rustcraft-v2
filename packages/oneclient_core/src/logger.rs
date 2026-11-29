@@ -21,7 +21,6 @@ const APP_TARGETS: &[&str] = &[
     "oneclient_content",
     "oneclient_core",
     "oneclient_db",
-    "oneclient_discord",
     "oneclient_events",
     "oneclient_java",
     "oneclient_mc",
@@ -74,33 +73,6 @@ const UI_FLOOD_TARGETS: &[&str] = &[
     "ragnarok::nodes_state",
     "torin::torin",
 ];
-
-/// Whether `target` belongs to one of [`APP_TARGETS`] rather than a dependency
-fn is_app_target(target: &str) -> bool {
-    APP_TARGETS.iter().any(|app| {
-        target
-            .strip_prefix(app)
-            .is_some_and(|rest| rest.is_empty() || rest.starts_with("::"))
-    })
-}
-
-fn sentry_event_filter(metadata: &tracing::Metadata<'_>) -> sentry_tracing::EventFilter {
-    dependency_filter(*metadata.level(), metadata.target())
-        .unwrap_or_else(|| sentry_tracing::default_event_filter(metadata))
-}
-
-/// `None` when the target is one of ours, meaning the default filter decides
-fn dependency_filter(level: tracing::Level, target: &str) -> Option<sentry_tracing::EventFilter> {
-    if is_app_target(target) {
-        return None;
-    }
-
-    Some(match level {
-        // Kept as context for a report of ours, but never a report of its own
-        tracing::Level::ERROR => sentry_tracing::EventFilter::Breadcrumb,
-        _ => sentry_tracing::EventFilter::Ignore,
-    })
-}
 
 pub fn default_directives() -> String {
     directives("info", "warn")
@@ -198,15 +170,12 @@ pub fn init_filtered(filter: impl FnOnce() -> String) -> LauncherResult<()> {
 
     let stdout_layer = tracing_subscriber::fmt::layer().with_writer(io::stdout);
 
-    let sentry_layer = sentry_tracing::layer().event_filter(sentry_event_filter);
-
     #[cfg(debug_assertions)]
     {
         tracing_subscriber::registry()
             .with(filter)
             .with(stdout_layer)
             .with(console::layer())
-            .with(sentry_layer)
             .init();
     }
 
@@ -234,7 +203,6 @@ pub fn init_filtered(filter: impl FnOnce() -> String) -> LauncherResult<()> {
             .with(stdout_layer)
             .with(file_layer)
             .with(console::layer())
-            .with(sentry_layer)
             .init();
 
         tracing::info!(path = %log_path.display(), "writing logs to file");
@@ -243,7 +211,7 @@ pub fn init_filtered(filter: impl FnOnce() -> String) -> LauncherResult<()> {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         let backtrace = std::backtrace::Backtrace::force_capture();
-        tracing::error!(sentry = false, "{info}\n{backtrace}");
+        tracing::error!("{info}\n{backtrace}");
         previous(info);
     }));
 

@@ -26,7 +26,6 @@ oneclient_common = {path = "./packages/oneclient_common"}
 oneclient_content = {path = "./packages/oneclient_content"}
 oneclient_core = {path = "./packages/oneclient_core"}
 oneclient_db = {path = "./packages/oneclient_db"}
-oneclient_discord = {path = "./packages/oneclient_discord"}
 oneclient_events = {path = "./packages/oneclient_events"}
 oneclient_java = {path = "./packages/oneclient_java"}
 oneclient_macro = {path = "./packages/oneclient_macro"}
@@ -36,20 +35,9 @@ oneclient_polyplus = {path = "./packages/oneclient_polyplus"}
 polyio = {path = "./packages/polyio"}
 
 # core (extra)
-discord-rich-presence = {version = "=1.1.0"}
 interfrost = {version = "=1.5.0"}
 
 # logging
-sentry = {version = "=0.49.3", default-features = false, features = [
-  "backtrace",
-  "contexts",
-  "debug-images",
-  "panic",
-  "release-health",
-  "reqwest",
-  "rustls",
-]}
-sentry-tracing = {version = "=0.49.3"}
 tracing = {version = "=0.1.44"}
 tracing-futures = {version = "=0.2.5"}
 tracing-subscriber = {version = "=0.3.23", features = ["env-filter", "fmt", "ansi", "json", "parking_lot", "registry"]}

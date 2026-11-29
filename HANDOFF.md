@@ -1,7 +1,7 @@
 # HANDOFF - MyLauncher (fork of Polyfrost/OneLauncher)
 
-> STATUS: Step 0 done (repo surveyed, this file written). No source code edited yet.
-> NEXT ACTION: execute Step 1 (Microsoft removal). Commit with `git add -A && git commit`, then STOP and wait for the user to say "continue".
+> STATUS: Steps 0-1 done. Step 2 (Ely.by) is next.
+> NEXT ACTION: execute Step 2. Commit with `git add -A && git commit` after each step; the user asked to continue through all steps without stopping.
 
 ## 0. Repo facts (read these first)
 
@@ -39,22 +39,23 @@ Turn OneLauncher into **MyLauncher** with:
 ## 3. What is done
 
 - Step 0: read the repo, mapped all Microsoft/Sentry/Discord touchpoints, wrote this file, `git init` + baseline commit.
+- Step 1 (Microsoft/Sentry/Discord removal): deleted `oneclient_auth/src/{msa,diagnostics,offline}.rs`, `tests/offline.rs`, `core/examples/auth_msa.rs`, `core/src/reporting.rs`, `app/src/components/microsoft_login.rs` and the whole `packages/oneclient_discord` crate. Removed `AccountKind`/`MicrosoftLoginSession`/`BrowserLogin`/`DeviceCodeLogin`, MSA errors + Xbox guidance + offline helpers, the MSA login state machine, the offline gate and debug corrupt-token aid. Removed Sentry (deps, init, tracing layer, setting + UI + i18n, consent gate, `SentryExclusion` -> `ExpectedError`) and Discord RPC (deps, `LauncherState.discord`, presence calls, setting + UI + i18n, logger target). Rewrote `hooks/queries/auth.rs` (queries + remove/set-default/refresh only), `view/app/settings/accounts.rs` (list/remove/refresh/default, no add yet), `view/onboarding/account.rs` (button routes to Settings > Accounts until Step 2). Updated lobby/navbar/wardrobe/chat/polyplus/sync/sharing filters, debug page, i18n, `arguments.rs` clientId, examples. `cargo metadata` succeeds and `Cargo.lock` no longer contains sentry/discord.
 
 ## 4. What is in progress
 
-- Nothing. Step 1 has not started.
+- Step 2 (Ely.by). Nothing else is half-edited; the Step 1 tree resolves with `cargo metadata`.
 
 ## 5. Key architecture
 
 - `packages/oneclient_auth` owns accounts. `AuthService` (`src/service.rs`) wraps `CredentialsStore` (`src/store.rs`) which persists to `auth.json` via `oneclient_common::paths::auth_file()`. MSA protocol lives in `src/msa.rs`; Xbox error UX in `src/diagnostics.rs`; offline accounts in `src/offline.rs`; account model in `src/data.rs`.
-- `LauncherState` (`oneclient_core/src/state.rs`) holds `auth: Arc<AuthService>` and `discord: DiscordRpc`. `oneclient_core/src/dev.rs` builds the same struct literal and must be updated whenever fields change.
+- `LauncherState` (`oneclient_core/src/state.rs`) holds `auth: Arc<AuthService>`. `oneclient_core/src/dev.rs` builds the same struct literal and must be updated whenever fields change.
 - UI: Freya (Rust) components under `oneclient_app/src`. Auth queries/mutations in `hooks/queries/auth.rs`; account UI in `components/account_switcher.rs`, `components/microsoft_login.rs`, `view/app/settings/accounts.rs`, `view/onboarding/account.rs`.
 - Launch: `oneclient_core/src/game/launch.rs` -> `oneclient_mc/src/arguments.rs::java_arguments()`. JVM tuning is `performance_flags()` in the latter. Account access token is substituted into `${accessToken}` / `${auth_access_token}` / `${auth_session}`.
 - Settings: `LauncherSettings` in `oneclient_core/src/settings/launcher.rs` (serde JSON, `#[serde(default)]`). `settings/store.rs` loads/saves with per-field salvage; `settings/mod.rs::net_config()` pushes settings into `NetConfig`.
 - HTTP: `oneclient_net/src/service.rs` has the real in-flight limit (`MAX_INFLIGHT_REQUESTS = 64`). `LauncherSettings::max_concurrent_requests` (default 25) is currently DEAD except in tests - wire it through if you use it.
 - Branding metadata: `packages/oneclient_app/Cargo.toml` `[package.metadata.packager]` (`product-name`, `identifier`, `long-description`, formats) and the NSIS preinstall section; `packages/oneclient_app/build.rs` (Windows version resource); `packages/oneclient_app/src/constants.rs` (`WINDOW_TITLE`, `WINDOW_APP_ID`, updater URLs); `oneclient_common/src/constants.rs` (`LAUNCHER_LABEL`); `distribution/` (flatpak, aur, copr, nix, linux desktop template).
 
-## 6. Microsoft-auth touchpoint inventory
+## 6. Microsoft-auth touchpoint inventory (completed in Step 1; kept as a map)
 
 ### 6a. Delete outright
 - `packages/oneclient_auth/src/msa.rs` (851 lines, all Microsoft/Xbox/Minecraft endpoints).
@@ -176,11 +177,11 @@ Turn OneLauncher into **MyLauncher** with:
 
 ## 10. Step 1 checklist (copy/paste when starting)
 
-- [ ] Delete: auth/msa.rs, auth/diagnostics.rs, auth/offline.rs, auth/tests/offline.rs, core/examples/auth_msa.rs, app/components/microsoft_login.rs, core/reporting.rs, oneclient_discord/.
-- [ ] auth/src/lib.rs, data.rs, service.rs, store.rs, error.rs, Cargo.toml.
-- [ ] core/src/error.rs, state.rs, game/launch.rs, game/reattach.rs, sync/mod.rs, sharing/mod.rs, sharing/http.rs, logger.rs, lib.rs, dev.rs, clusters/prepare.rs, examples/launch_game.rs.
-- [ ] common/src/constants.rs, consent.rs.
-- [ ] app: components/mod.rs, account_switcher.rs, lobby/mod.rs, control_center.rs, navbar/app_navbar.rs, status_bar.rs, view/onboarding/account.rs, view/app/settings/accounts.rs, view/app/debug.rs, view/app/wardrobe/page.rs, view/app/settings/launcher.rs, view/onboarding/summary/mod.rs, hooks/queries/auth.rs, hooks/queries/mod.rs, hooks/queries/wardrobe.rs, hooks/mod.rs, hooks/chat.rs, hooks/actions.rs, events.rs, notifications.rs, main.rs.
-- [ ] polyplus: session.rs, lib.rs, instances.rs, api.rs.
-- [ ] workspace Cargo.toml (sentry, sentry-tracing, discord-rich-presence, oneclient_discord).
-- [ ] Re-read each file; grep for deleted symbols; `git add -A && git commit`; update HANDOFF; STOP.
+- [x] Delete: auth/msa.rs, auth/diagnostics.rs, auth/offline.rs, auth/tests/offline.rs, core/examples/auth_msa.rs, app/components/microsoft_login.rs, core/reporting.rs, oneclient_discord/.
+- [x] auth/src/lib.rs, data.rs, service.rs, store.rs, error.rs, Cargo.toml.
+- [x] core/src/error.rs, state.rs, game/launch.rs, game/reattach.rs, sync/mod.rs, sharing/mod.rs, sharing/http.rs, logger.rs, lib.rs, dev.rs, clusters/prepare.rs, examples/launch_game.rs.
+- [x] common/src/constants.rs, consent.rs.
+- [x] app: components/mod.rs, account_switcher.rs, lobby/mod.rs, control_center.rs, navbar/app_navbar.rs, status_bar.rs, view/onboarding/account.rs, view/app/settings/accounts.rs, view/app/debug.rs, view/app/wardrobe/page.rs, view/app/settings/launcher.rs, view/onboarding/summary/mod.rs, hooks/queries/auth.rs, hooks/queries/mod.rs, hooks/queries/wardrobe.rs, hooks/mod.rs, hooks/chat.rs, hooks/actions.rs, events.rs, notifications.rs, main.rs.
+- [x] polyplus: session.rs, lib.rs, instances.rs, api.rs.
+- [x] workspace Cargo.toml (sentry, sentry-tracing, discord-rich-presence, oneclient_discord).
+- [x] Re-read each file; grep for deleted symbols; `git add -A && git commit`; update HANDOFF; STOP.

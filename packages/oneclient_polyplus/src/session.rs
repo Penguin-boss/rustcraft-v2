@@ -387,10 +387,7 @@ fn next_delay(outcome: &Outcome, delay: Duration) -> Duration {
 }
 
 pub(crate) fn usable(account: &MinecraftAccount, allowed: bool) -> bool {
-    allowed
-        && account.is_microsoft()
-        && !account.needs_sign_in()
-        && !account.access_token.is_empty()
+    allowed && !account.needs_sign_in() && !account.access_token.is_empty()
 }
 
 async fn account_changed(auth: &oneclient_auth::AuthService, id: Uuid) -> bool {
@@ -478,27 +475,23 @@ mod tests {
         assert_eq!(next_delay(&Outcome::Restart, MAX_RECONNECT_DELAY), RECONNECT_DELAY);
     }
 
-    fn account(kind: oneclient_auth::AccountKind, token: &str, signed_out: bool) -> MinecraftAccount {
+    fn account(token: &str, signed_out: bool) -> MinecraftAccount {
         MinecraftAccount {
             id: Uuid::from_u128(1),
             username: "player".to_string(),
             access_token: token.to_string(),
             refresh_token: String::new(),
             expires: chrono::Utc::now(),
-            kind,
             signed_out,
         }
     }
 
     #[test]
-    fn only_a_signed_in_microsoft_account_with_a_token_is_usable() {
-        use oneclient_auth::AccountKind::{Microsoft, Offline};
-
-        assert!(usable(&account(Microsoft, "token", false), true));
-        assert!(!usable(&account(Microsoft, "token", false), false));
-        assert!(!usable(&account(Microsoft, "token", true), true));
-        assert!(!usable(&account(Microsoft, "", false), true));
-        assert!(!usable(&account(Offline, "token", false), true));
+    fn only_a_signed_in_account_with_a_token_is_usable() {
+        assert!(usable(&account("token", false), true));
+        assert!(!usable(&account("token", false), false));
+        assert!(!usable(&account("token", true), true));
+        assert!(!usable(&account("", false), true));
     }
 
     async fn ping_counting_server(close_after_pings: usize) -> (String, Arc<AtomicUsize>) {

@@ -2,7 +2,7 @@ use freya::prelude::*;
 use freya::router::RouterContext;
 use oneclient_core::clusters::Cluster;
 use oneclient_core::images::BACKGROUND_IMAGE_EDGE;
-use oneclient_core::{ImportTarget, MigrationSource, SentryExclusion};
+use oneclient_core::{ExpectedError, ImportTarget, MigrationSource};
 use oneclient_db::models::OverrideType;
 
 use crate::components::ART_PREVIEW_EDGE;
@@ -208,8 +208,8 @@ fn finish_setup(
     spawn(async move {
         for plan in &plans {
             if let Err(err) = apply_overrides(plan).await {
-                // Expected failures (a busy or unwritable database) are not crashes warn! is a breadcrumb error! reports to Sentry
-                if err.is_sentry_excluded() {
+                // Expected failures (a busy or unwritable database) are not crashes
+                if err.is_expected() {
                     tracing::warn!(
                         cluster_id = plan.cluster_id,
                         "saving package choices failed (expected): {err}"

@@ -17,14 +17,11 @@ async fn main() -> LauncherResult<()> {
         .and_then(|s| s.parse().ok())
         .unwrap_or(GameLoader::Vanilla);
 
-    let account = state
-        .auth
-        .add_offline_account("Example".to_string())
-        .await?;
-    println!(
-        "Using offline account {} ({})",
-        account.username, account.id
-    );
+    let Some(account) = state.auth.default_account().await? else {
+        eprintln!("sign in to an Ely.by account in the launcher first");
+        return Ok(());
+    };
+    println!("Using account {} ({})", account.username, account.id);
 
     let global = state.settings.read().global_game_settings.clone();
 

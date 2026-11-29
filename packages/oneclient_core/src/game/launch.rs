@@ -26,7 +26,6 @@ use oneclient_auth::MinecraftAccount;
 use oneclient_common::domain::GameLoader;
 use oneclient_common::paths;
 use oneclient_content::bundles::BUNDLE_APPLY_BUDGET;
-use oneclient_discord::Presence;
 use oneclient_events::{CrashModIssue, CrashRemedy, GroupedProgressSession, LaunchStage};
 use oneclient_mc::{
     self as arguments, download_minecraft, download_version_info, game_files_missing,
@@ -622,10 +621,6 @@ async fn start(
 
     stage(LaunchStage::Running);
     state.games.set_pid(cluster_id, pid);
-    state.discord.set_presence(Presence::Playing {
-        cluster: cluster.name.clone(),
-        mc_version: cluster.mc_version.clone(),
-    });
 
     let recorder = SessionRecorder::start(
         state,
@@ -825,10 +820,6 @@ pub(crate) async fn finalize_session(
             .services
             .events
             .game_stage(cluster_id, LaunchStage::Exited);
-
-        if state.games.running_ids().is_empty() {
-            state.discord.set_presence(Presence::Idle);
-        }
     }
 
     if played > Duration::from_secs(1) {

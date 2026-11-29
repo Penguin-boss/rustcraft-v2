@@ -55,38 +55,38 @@ pub(crate) use queries::{take_bundles, turn_on_bundles};
 pub(crate) use queries::use_folder_watch;
 pub use queries::wardrobe;
 pub use queries::{
-    AddOfflineAccountKeys, AvailableBundlesQuery, BROWSE_PAGE_SIZE, BeginMicrosoftLoginMutation,
-    CachedImageQuery, CancelMicrosoftLoginKeys, CancelMicrosoftLoginMutation, ClusterAction,
+    AvailableBundlesQuery, BROWSE_PAGE_SIZE,
+    CachedImageQuery, ClusterAction,
     ClusterBundles, ClusterLogsQuery, ClusterMutation, DisableWarningsQuery, DiscardLeftoversKeys,
-    DiscardLeftoversMutation, FinishMicrosoftLoginMutation, GameVersion, JavaMajorsQuery,
+    DiscardLeftoversMutation, GameVersion, JavaMajorsQuery,
     LeftoversQuery, LogAction, LogContentQuery, MigrationQuery, OnboardingBundlesQuery,
     RefreshAccountKeys, RemoveAccountKeys, ScreenshotAction, SetDefaultAccountKeys, StorageAction,
     StorageActionMutation, StorageReportQuery, TermsQuery, UploadLogKeys, UploadLogMutation,
     UseDiscardLeftovers, UseLogAction, UseRefreshAccount, UseRemoveAccount, UseScreenshotAction,
     UseSetDefaultAccount, UseStorageAction, UseUploadLog, VERSIONS_PAGE_SIZE,
-    accounts_have_microsoft, available_bundles, bundle_overrides_map, bundles_with_status_items,
+    available_bundles, bundle_overrides_map, bundles_with_status_items,
     category_list, changelog_entries, changelog_error, changelog_is_loading, cluster_art_url,
     cluster_content_items, content_type_for_slug, disable_warnings, game_versions,
     has_migration_data, imported_modpacks_list, invalidate_auth_queries,
     invalidate_cluster_content_queries, invalidate_cluster_queries, invalidate_java_queries,
     invalidate_leftovers_queries, invalidate_logs_queries, invalidate_profile_queries,
     invalidate_screenshots_queries, invalidate_storage_queries, java_majors, java_runtimes,
-    latest_changelog_version, loaded_image, loader_versions, login_code_already_handled,
+    latest_changelog_version, loaded_image, loader_versions,
     migration_detection, modpack_sources_map, mutation_error, mutation_is_pending,
     mutation_is_running, mutation_ok, onboarding_bundles_items, package_meta_batch,
     package_updates, pick_version_metadata, project_detail, project_web_urls, provider_versions,
     query_error, query_is_busy, query_is_loading, refresh_version_art_gallery,
-    reset_login_code_dedup, resolve_art_url, search_items, search_pending, search_total,
+    resolve_art_url, search_items, search_pending, search_total,
     settled_or_loading, stale_hashes, terms_document, terms_error, terms_is_loading, try_account,
     try_accounts, try_cluster_analytics, try_cluster_logs, try_cluster_screenshots,
     try_default_account, try_game_profile, try_global_analytics, try_leftovers, try_log_content,
-    try_storage_report, use_account, use_accounts, use_add_microsoft_account,
-    use_add_offline_account, use_available_bundles, use_begin_microsoft_login,
+    try_storage_report, use_account, use_accounts,
+    use_available_bundles,
     use_bundle_overrides, use_bundle_updates, use_bundles_with_status, use_cached_image,
-    use_cancel_microsoft_login, use_changelog, use_cluster, use_cluster_analytics,
+    use_changelog, use_cluster, use_cluster_analytics,
     use_cluster_content, use_cluster_logs, use_cluster_mutation, use_cluster_profile,
     use_cluster_screenshots, use_cluster_settings, use_clusters, use_current_account,
-    use_default_account, use_disable_warnings, use_discard_leftovers, use_finish_microsoft_login,
+    use_default_account, use_disable_warnings, use_discard_leftovers,
     use_folder_packs, use_game_profile, use_game_versions, use_global_analytics,
     use_imported_modpacks, use_is_migration_source,
     use_java_majors, use_java_runtimes, use_leftovers, use_loader_versions, use_local_image,
@@ -121,7 +121,7 @@ pub use queries::{
 use crate::chat::{ChatInbox, ChatRoster, ChatThread};
 use crate::notifications::NotificationSnapshot;
 use crate::state::{
-    AppChannel, AppState, GameState, InstallState, LauncherInit, LoginProgress,
+    AppChannel, AppState, GameState, InstallState, LauncherInit,
     ReleaseMigrationPrompt, RelocationState, SettingsState, StorageScanProgress,
 };
 use freya::prelude::*;
@@ -342,12 +342,5 @@ pub fn use_pending_share() -> Option<String> {
     use_radio(AppChannel::PendingLaunch)
         .read()
         .pending_share
-        .clone()
-}
-
-pub fn use_microsoft_login_status() -> Option<LoginProgress> {
-    use_radio(AppChannel::MicrosoftLogin)
-        .read()
-        .microsoft_login
         .clone()
 }

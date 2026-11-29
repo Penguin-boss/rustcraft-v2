@@ -1749,9 +1749,7 @@ impl Actions {
     }
 
     pub fn sync_chat_owner(&self, account: Option<&MinecraftAccount>) {
-        let owner = account
-            .filter(|account| account.is_microsoft())
-            .map(|account| account.id);
+        let owner = account.map(|account| account.id);
         let station = self.station();
         if station.peek().chat.owner == owner {
             return;

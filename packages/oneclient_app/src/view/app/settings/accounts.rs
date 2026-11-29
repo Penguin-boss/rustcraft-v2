@@ -1,21 +1,16 @@
 use chrono::{DateTime, Utc};
 use freya::animation::{AnimNum, Function, OnFinish, use_animation};
 use freya::prelude::*;
-use freya::query::{MutationCapability, MutationStateData, UseMutation};
-use oneclient_auth::{AccountKind, MinecraftAccount};
+use oneclient_auth::MinecraftAccount;
 use uuid::Uuid;
 
 use super::{section_header, settings_page};
 use crate::Route;
-use crate::components::{
-    Avatar, Button, Icon, IconType, MicrosoftLogin, OverlayPopup, PlayerModel, TextInput,
-    use_microsoft_login,
-};
+use crate::components::{Avatar, Button, Icon, IconType, PlayerModel};
 use crate::hooks::{
-    AddOfflineAccountKeys, RefreshAccountKeys, RemoveAccountKeys, SetDefaultAccountKeys,
-    accounts_have_microsoft, try_accounts, try_default_account, use_accounts,
-    use_add_offline_account, use_current_account, use_refresh_account, use_remove_account,
-    use_set_default_account,
+    RefreshAccountKeys, RemoveAccountKeys, SetDefaultAccountKeys, try_accounts,
+    try_default_account, use_accounts, use_current_account, use_refresh_account,
+    use_remove_account, use_set_default_account,
 };
 use crate::i18n::t;
 use crate::layout::SearchItem;
@@ -36,52 +31,13 @@ impl Component for SettingsAccounts {
         let accounts_query = use_accounts();
         let default_query = use_current_account();
 
-        let msa = use_microsoft_login();
-        let add_offline = use_add_offline_account();
         let set_default = use_set_default_account();
         let remove = use_remove_account();
         let refresh = use_refresh_account();
 
-        let mut username = use_state(String::new);
-        let mut show_offline = use_state(|| false);
-        let mut closing_offline = use_state(|| false);
-
-        use_side_effect(move || {
-            if !*closing_offline.read() {
-                return;
-            }
-            match &*add_offline.read().state() {
-                MutationStateData::Settled { res: Ok(_), .. } => {
-                    closing_offline.set(false);
-                    show_offline.set(false);
-                    username.set(String::new());
-                }
-                MutationStateData::Settled { res: Err(_), .. } => {
-                    closing_offline.set(false);
-                }
-                _ => {}
-            }
-        });
-
         let accounts = try_accounts(&accounts_query).unwrap_or_default();
         let default_account = try_default_account(&default_query);
         let default_id = default_account.as_ref().map(|a| a.id);
-        let has_microsoft = accounts_have_microsoft(&accounts);
-
-        let offline_name = username.read().trim().to_string();
-        let offline_uuid = (!offline_name.is_empty())
-            .then(|| oneclient_auth::offline_uuid(&offline_name).to_string());
-
-        let offline_error = mutation_err_text(&add_offline);
-
-        let on_confirm_offline = move |_| {
-            let name = username.peek().trim().to_string();
-            if name.is_empty() {
-                return;
-            }
-            add_offline.mutate(AddOfflineAccountKeys { username: name });
-            closing_offline.set(true);
-        };
 
         let mut rows: Vec<Element> = accounts
             .iter()
@@ -89,14 +45,12 @@ impl Component for SettingsAccounts {
                 AccountRow {
                     id: account.id,
                     username: account.username.clone(),
-                    kind: account.kind,
                     expires: account.expires,
                     signed_out: account.needs_sign_in(),
                     is_default: Some(account.id) == default_id,
                     set_default,
                     remove,
                     refresh,
-                    sign_in: msa.clone(),
                 }
                 .into_element()
             })
@@ -106,49 +60,25 @@ impl Component for SettingsAccounts {
         }
 
         settings_page()
-            .child(hero(
-                default_account,
-                has_microsoft,
-                msa.pending,
-                msa.error.clone(),
-                move |_| show_offline.set(true),
-                {
-                    let msa = msa.clone();
-                    move |_| msa.start()
-                },
-            ))
+            .child(hero(default_account))
             .child(section_header(t(
                 "oneclient.settings.accounts.section.your_accounts",
             )))
             .children(rows)
-            .maybe_child(show_offline.read().then(|| {
-                offline_dialog(
-                    username,
-                    offline_uuid,
-                    offline_error,
-                    on_confirm_offline,
-                    show_offline,
-                )
-            }))
-            .maybe_child(msa.popup())
             .into_element()
     }
 }
 
-fn hero(
-    account: Option<MinecraftAccount>,
-    has_microsoft: bool,
-    microsoft_pending: bool,
-    error: Option<String>,
-    on_open_offline: impl FnMut(Event<PressEventData>) + 'static,
-    on_add_microsoft: impl FnMut(Event<PressEventData>) + 'static,
-) -> impl IntoElement {
+fn hero(account: Option<MinecraftAccount>) -> impl IntoElement {
     let (name, subtitle) = match &account {
         Some(account) if account.needs_sign_in() => (
             account.username.clone(),
             t("oneclient.settings.accounts.hero.signed_out"),
         ),
-        Some(account) => (account.username.clone(), kind_label(account.kind)),
+        Some(account) => (
+            account.username.clone(),
+            t("oneclient.settings.accounts.kind.ely"),
+        ),
         None => (
             t("oneclient.settings.accounts.hero.no_account").to_string(),
             t("oneclient.settings.accounts.hero.no_account_hint"),
@@ -196,50 +126,6 @@ fn hero(
                                 .font_size(text_size(12.))
                                 .color(colors::fg_secondary()),
                         ),
-                )
-                .child(
-                    rect()
-                        .vertical()
-                        .width(Size::fill())
-                        .spacing(8.)
-                        .child(
-                            // The two buttons overflow the ~245px beside the model at the 800px minimum so they wrap
-                            rect()
-                                .horizontal()
-                                .width(Size::fill())
-                                .content(Content::wrap_spacing(8.))
-                                .spacing(8.)
-                                .child(
-                                    Button::new()
-                                        .primary()
-                                        .enabled(!microsoft_pending)
-                                        .on_press(on_add_microsoft)
-                                        .child(Icon::new(IconType::Globe01).size(16.))
-                                        .text(if microsoft_pending {
-                                            t("oneclient.settings.accounts.signing_in")
-                                        } else {
-                                            t("oneclient.settings.accounts.add_microsoft")
-                                        }),
-                                )
-                                .child(
-                                    Button::new()
-                                        .secondary()
-                                        .enabled(has_microsoft)
-                                        .on_press(on_open_offline)
-                                        .child(Icon::new(IconType::Plus).size(16.))
-                                        .text(t("oneclient.settings.accounts.add_offline")),
-                                ),
-                        )
-                        .map(error, |el, msg| {
-                            el.child(hint_line(IconType::AlertTriangle, msg, colors::danger()))
-                        })
-                        .maybe(!has_microsoft, |el| {
-                            el.child(hint_line(
-                                IconType::InfoCircle,
-                                t("oneclient.settings.accounts.microsoft_required").to_string(),
-                                colors::fg_secondary(),
-                            ))
-                        }),
                 ),
         )
         .into_element()
@@ -281,161 +167,31 @@ fn model_frame(id: Option<Uuid>) -> impl IntoElement {
         .into_element()
 }
 
-fn mutation_err_text<M>(mutation: &UseMutation<M>) -> Option<String>
-where
-    M: MutationCapability,
-    M::Err: std::fmt::Display,
-{
-    match &*mutation.read().state() {
-        MutationStateData::Settled { res: Err(err), .. } => Some(err.to_string()),
-        MutationStateData::Loading {
-            res: Some(Err(err)),
-        } => Some(err.to_string()),
-        _ => None,
-    }
-}
-
-fn offline_dialog(
-    username: State<String>,
-    uuid_preview: Option<String>,
-    error: Option<String>,
-    on_confirm: impl FnMut(Event<PressEventData>) + 'static,
-    mut show_offline: State<bool>,
-) -> impl IntoElement {
-    OverlayPopup::new()
-        .on_close(move |()| show_offline.set(false))
-        .child(
-            rect()
-                .width(Size::window_percent(100.))
-                .height(Size::window_percent(100.))
-                .center()
-                .child(
-                    rect()
-                        .vertical()
-                        .width(Size::px(380.))
-                        .max_width(Size::window_percent(90.))
-                        .spacing(16.)
-                        .padding(Gaps::new_all(20.))
-                        .corner_radius(rounded(16.))
-                        .background(colors::page_elevated())
-                        .border(border_all_color(1., colors::component_border()))
-                        .child(
-                            label()
-                                .text(t("oneclient.settings.accounts.offline.title"))
-                                .font_size(text_size(18.))
-                                .font_weight(FontWeight::SEMI_BOLD)
-                                .color(colors::fg_primary()),
-                        )
-                        .child(
-                            rect()
-                                .vertical()
-                                .width(Size::fill())
-                                .spacing(6.)
-                                .child(field_label(t(
-                                    "oneclient.settings.accounts.offline.username",
-                                )))
-                                .child(TextInput::new(username).placeholder(t(
-                                    "oneclient.settings.accounts.offline.username_placeholder",
-                                ))),
-                        )
-                        .child(
-                            rect()
-                                .vertical()
-                                .width(Size::fill())
-                                .spacing(6.)
-                                .child(field_label("UUID"))
-                                .child(
-                                    label()
-                                        .text(uuid_preview.unwrap_or_else(|| "-".to_string()))
-                                        .font_size(text_size(12.))
-                                        .color(colors::fg_secondary()),
-                                ),
-                        )
-                        .map(error, |el, msg| {
-                            el.child(hint_line(IconType::AlertTriangle, msg, colors::danger()))
-                        })
-                        .child(
-                            rect()
-                                .horizontal()
-                                .width(Size::fill())
-                                .main_align(Alignment::End)
-                                .spacing(8.)
-                                .child(
-                                    Button::new()
-                                        .ghost()
-                                        .on_press(move |_| show_offline.set(false))
-                                        .text(t("oneclient.common.cancel")),
-                                )
-                                .child(
-                                    Button::new()
-                                        .primary()
-                                        .on_press(on_confirm)
-                                        .child(Icon::new(IconType::Plus).size(16.))
-                                        .text(t("oneclient.settings.accounts.offline.confirm")),
-                                ),
-                        ),
-                ),
-        )
-        .into_element()
-}
-
-fn field_label(text: &str) -> impl IntoElement {
-    label()
-        .text(text.to_string())
-        .font_size(text_size(11.))
-        .font_weight(FontWeight::MEDIUM)
-        .color(colors::fg_secondary())
-        .into_element()
-}
-
-/// Sits in whatever is left of the hero beside the model so the text must wrap
-fn hint_line(icon: IconType, text: String, color: Color) -> impl IntoElement {
-    rect()
-        .horizontal()
-        .width(Size::fill())
-        .content(Content::Flex)
-        .cross_align(Alignment::Center)
-        .spacing(6.)
-        .child(Icon::new(icon).size(13.).color(color))
-        .child(
-            label()
-                .text(text)
-                .font_size(text_size(12.))
-                .width(Size::flex(1.0))
-                .color(color),
-        )
-        .into_element()
-}
-
 const REFRESH_SPIN_TIME: u64 = 800;
 
 const REFRESHING_OPACITY: f32 = 0.7;
 
-/// Only the identity half fades the sign-in and remove buttons stay crisp
+/// Only the identity half fades the remove button stays crisp
 const SIGNED_OUT_OPACITY: f32 = 0.45;
 
 struct AccountRow {
     id: Uuid,
     username: String,
-    kind: AccountKind,
     expires: DateTime<Utc>,
     signed_out: bool,
     is_default: bool,
     set_default: crate::hooks::UseSetDefaultAccount,
     remove: crate::hooks::UseRemoveAccount,
     refresh: crate::hooks::UseRefreshAccount,
-    sign_in: MicrosoftLogin,
 }
 
 impl PartialEq for AccountRow {
     fn eq(&self, other: &Self) -> bool {
         self.id == other.id
             && self.username == other.username
-            && self.kind == other.kind
             && self.expires == other.expires
             && self.signed_out == other.signed_out
             && self.is_default == other.is_default
-            && self.sign_in.pending == other.sign_in.pending
     }
 }
 
@@ -451,12 +207,10 @@ impl Component for AccountRow {
         let remove = self.remove;
         let refresh = self.refresh;
 
-        let is_microsoft = self.kind == AccountKind::Microsoft;
-        let signed_out = is_microsoft && self.signed_out;
+        let signed_out = self.signed_out;
         // A signed-out entry has no token left to call expired
-        let expired = is_microsoft && !signed_out && self.expires <= Utc::now();
+        let expired = !signed_out && self.expires <= Utc::now();
         let identity_opacity = if signed_out { SIGNED_OUT_OPACITY } else { 1. };
-        let sign_in = self.sign_in.clone();
 
         let mut refreshing = use_state(|| false);
         let is_refreshing = *refreshing.read();
@@ -542,38 +296,19 @@ impl Component for AccountRow {
                             .maybe_child(expired.then(expired_badge))
                             .maybe_child(signed_out.then(signed_out_badge)),
                     )
-                    // The kind rides with the id a third badge and a full uuid do not both fit
                     .child(
                         label()
                             .text(if signed_out {
                                 t("oneclient.settings.accounts.session_expired").to_string()
                             } else {
-                                format!("{} · {id}", kind_label(self.kind))
+                                format!("{} · {id}", t("oneclient.settings.accounts.kind.ely"))
                             })
                             .font_size(text_size(11.))
                             .max_lines(1)
                             .color(colors::fg_secondary()),
                     ),
             )
-            .maybe_child(signed_out.then(|| {
-                let pending = sign_in.pending;
-                Button::new()
-                    .secondary()
-                    .enabled(!pending)
-                    .tooltip(t("oneclient.settings.accounts.sign_in_again"))
-                    .on_press(move |e: Event<PressEventData>| {
-                        e.stop_propagation();
-                        sign_in.start();
-                    })
-                    .child(Icon::new(IconType::Globe01).size(16.))
-                    .text(if pending {
-                        t("oneclient.settings.accounts.signing_in")
-                    } else {
-                        t("oneclient.settings.accounts.sign_in")
-                    })
-                    .into_element()
-            }))
-            .maybe_child((is_microsoft && !signed_out).then(|| {
+            .maybe_child((!signed_out).then(|| {
                 Button::new()
                     .ghost()
                     .icon()
@@ -630,13 +365,6 @@ impl Component for AccountRow {
                     ),
             )
             .into_element()
-    }
-}
-
-fn kind_label(kind: AccountKind) -> &'static str {
-    match kind {
-        AccountKind::Microsoft => "Microsoft",
-        AccountKind::Offline => t("oneclient.settings.accounts.kind.offline"),
     }
 }
 
@@ -725,7 +453,7 @@ inventory::submit! {
         icon: IconType::Users01,
         title: "oneclient.layout.settings.tab.accounts",
         description: "oneclient.layout.search.nav.accounts.description",
-        keywords: &["account", "login", "microsoft", "msa"],
+        keywords: &["account", "login", "ely", "elyby", "switch"],
         route: Route::SettingsAccounts {},
     }
 }

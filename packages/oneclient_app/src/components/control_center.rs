@@ -115,14 +115,14 @@ impl Component for AccountHeader {
             None if loading => t("oneclient.components.control_center.loading").to_string(),
             None => t("oneclient.components.control_center.not_signed_in").to_string(),
         };
-        let subtitle = match (account.as_ref(), unusable) {
-            (_, true) => t("oneclient.components.control_center.microsoft_required"),
-            (Some(account), false) if account.is_microsoft() => {
-                t("oneclient.components.control_center.microsoft_account")
+        let subtitle = match account.as_ref() {
+            _ if unusable => t("oneclient.components.control_center.ely_required"),
+            Some(account) if account.needs_sign_in() => {
+                t("oneclient.components.control_center.sign_in_required")
             }
-            (Some(_), false) => t("oneclient.components.control_center.offline_account"),
-            (None, false) if loading => t("oneclient.components.control_center.checking_accounts"),
-            (None, false) => t("oneclient.components.control_center.no_account"),
+            Some(_) => t("oneclient.components.control_center.ely_account"),
+            None if loading => t("oneclient.components.control_center.checking_accounts"),
+            None => t("oneclient.components.control_center.no_account"),
         };
         let subtitle_color = if unusable {
             colors::danger()
@@ -265,14 +265,6 @@ impl Component for QuickSettings {
         let settings = use_settings_snapshot().settings;
         let dispatch = use_dispatch();
 
-        let discord_on = settings.discord_enabled;
-        let toggle_discord = {
-            let dispatch = dispatch.clone();
-            move |_| {
-                dispatch.edit_settings(|s| s.discord_enabled = !s.discord_enabled);
-            }
-        };
-
         let system_dark =
             *Platform::get().current_window().preferred_theme.read() == PreferredTheme::Dark;
         let active = system_aware(&settings.theme, system_dark);
@@ -298,14 +290,6 @@ impl Component for QuickSettings {
                         dispatch.edit_settings(|s| s.theme = id);
                     }
                 }),
-            )
-            .child(
-                QuickTile::new(
-                    IconType::Discord,
-                    t("oneclient.components.control_center.discord_rpc"),
-                    discord_on,
-                )
-                .on_press(toggle_discord),
             )
     }
 }

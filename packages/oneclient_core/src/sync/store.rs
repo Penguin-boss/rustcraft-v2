@@ -17,7 +17,7 @@ pub struct SyncAccount {
 
 #[derive(Debug, Error)]
 pub enum SyncError {
-    #[error("Sign in with a Microsoft account to sync instances to the cloud.")]
+    #[error("Sign in with an Ely.by account to sync instances to the cloud.")]
     NotSignedIn,
     #[error("The cloud copy of this instance changed on another computer.")]
     Conflict { id: ShareCode, revision: u64 },

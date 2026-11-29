@@ -5,9 +5,8 @@ use uuid::Uuid;
 use oneclient_common::paths;
 use oneclient_events::EventBus;
 
-use crate::data::{AccountKind, MinecraftAccount};
+use crate::data::MinecraftAccount;
 use crate::error::{AuthError, AuthResult};
-use crate::offline::{offline_account, validate_offline_username};
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, Default)]
 pub struct CredentialsStore {
@@ -40,12 +39,6 @@ impl CredentialsStore {
         Ok(())
     }
 
-    pub fn has_microsoft_account(&self) -> bool {
-        self.users
-            .values()
-            .any(|account| account.kind == AccountKind::Microsoft)
-    }
-
     pub fn list_accounts(&self) -> Vec<MinecraftAccount> {
         self.users.values().cloned().collect()
     }
@@ -75,52 +68,17 @@ impl CredentialsStore {
         Ok(account)
     }
 
-    pub fn add_offline_account(&mut self, username: String) -> AuthResult<MinecraftAccount> {
-        let account = self.insert_offline_account(username)?;
-        Ok(account)
-    }
-
-    #[tracing::instrument(level = "debug", skip(self), fields(username = %username))]
-    pub async fn add_offline_account_and_save(
-        &mut self,
-        username: String,
-    ) -> AuthResult<MinecraftAccount> {
-        let account = self.insert_offline_account(username)?;
-        self.save().await?;
-        Ok(account)
-    }
-
-    fn insert_offline_account(&mut self, username: String) -> AuthResult<MinecraftAccount> {
-        if !self.has_microsoft_account() {
-            return Err(AuthError::OfflineRequiresMicrosoft);
-        }
-
-        validate_offline_username(&username)?;
-
-        if self
-            .users
-            .values()
-            .any(|u| u.username.eq_ignore_ascii_case(&username))
-        {
-            return Err(AuthError::DuplicateUsername { username });
-        }
-
-        let account = offline_account(username);
-        self.users.insert(account.id, account.clone());
-        Ok(account)
-    }
-
     #[tracing::instrument(level = "debug", skip_all, fields(%account.id))]
     pub async fn commit_refreshed_account(&mut self, account: MinecraftAccount) -> AuthResult<()> {
         self.users.insert(account.id, account);
         self.save().await?;
-        tracing::debug!("stored refreshed Microsoft account");
+        tracing::debug!("stored refreshed account");
         Ok(())
     }
 
     /// Keeps the entry and its default slot so the UI can offer a sign-in for
-    /// this exact account The refresh token is kept too Microsoft sometimes
-    /// rejects a good one and the next renewal retries it
+    /// this exact account. The refresh token is kept too: the server sometimes
+    /// rejects a good one and the next renewal retries it.
     #[tracing::instrument(level = "debug", skip(self), fields(%id))]
     pub async fn mark_signed_out(&mut self, id: Uuid) -> AuthResult<()> {
         let Some(account) = self.users.get_mut(&id) else {
@@ -129,20 +87,6 @@ impl CredentialsStore {
 
         account.signed_out = true;
         account.access_token.clear();
-        self.save().await?;
-        Ok(())
-    }
-
-    /// Debug aid swaps in a token Microsoft will reject and backdates expiry so
-    /// the next launch walks the real `invalid_grant` path
-    #[tracing::instrument(level = "debug", skip(self), fields(%id))]
-    pub async fn corrupt_refresh_token(&mut self, id: Uuid) -> AuthResult<()> {
-        let Some(account) = self.users.get_mut(&id) else {
-            return Err(AuthError::AccountNotFound(id));
-        };
-
-        account.refresh_token = "oneclient-debug-invalid-refresh-token".to_string();
-        account.expires = chrono::DateTime::UNIX_EPOCH;
         self.save().await?;
         Ok(())
     }
@@ -201,24 +145,6 @@ impl CredentialsStore {
         let Some(id) = self.resolve_default_id().await? else {
             return Ok(None);
         };
-        let Some(account) = self.users.get(&id).cloned() else {
-            return Ok(None);
-        };
-
-        if account.is_offline() && !self.has_microsoft_account() {
-            return Err(AuthError::OfflineRequiresMicrosoft);
-        }
-
-        Ok(Some(account))
+        Ok(self.users.get(&id).cloned())
     }
-}
-
-/// A transient failure must keep the existing token discarding it because
-/// Wi-Fi dropped would sign the user out of a working account
-pub(crate) fn is_transient_auth_error(err: &AuthError) -> bool {
-    matches!(
-        err,
-        AuthError::Minecraft(crate::error::MinecraftAuthError::RequestError { source, .. })
-            if source.is_connect() || source.is_timeout()
-    )
 }

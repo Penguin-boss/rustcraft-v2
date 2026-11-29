@@ -235,9 +235,7 @@ impl Actions {
 
             let loaded =
                 oneclient_core::settings::store::load_settings(Some(&state.services.events)).await;
-            let discord_enabled = loaded.discord_enabled;
             *state.settings.write() = loaded.clone();
-            state.discord.set_enabled(discord_enabled);
 
             let mut guard = station.clone().write_channel(AppChannel::Settings);
             guard.settings.settings = loaded;
@@ -299,11 +297,8 @@ impl Actions {
     }
 
     pub fn edit_settings(&self, edit: impl FnOnce(&mut LauncherSettings)) {
-        let Some(updated) = self.mutate_settings(edit) else {
+        if self.mutate_settings(edit).is_none() {
             return;
-        };
-        if let Ok(state) = launcher::state() {
-            state.discord.set_enabled(updated.discord_enabled);
         }
         self.persist();
     }

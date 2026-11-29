@@ -1,6 +1,6 @@
 [package]
 name = "oneclient_auth"
-description = "Microsoft/Xbox/Minecraft authentication and the credentials store"
+description = "Ely.by authentication and the credentials store"
 version.workspace = true
 license.workspace = true
 edition.workspace = true
@@ -25,8 +25,6 @@ tokio-util.workspace = true
 
 base64.workspace = true
 chrono.workspace = true
-# Offline UUIDs are MD5 of "OfflinePlayer:<name>", per Mojang.
-md-5.workspace = true
 rand.workspace = true
 serde.workspace = true
 serde_json.workspace = true

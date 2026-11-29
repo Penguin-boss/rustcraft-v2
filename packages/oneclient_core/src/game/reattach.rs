@@ -16,7 +16,6 @@ use crate::game::process::{is_process_alive, kill_process};
 use crate::game::session::SessionRecorder;
 use crate::game::tail::spawn_log_tail;
 use crate::state::LauncherState;
-use oneclient_discord::Presence;
 use oneclient_events::LaunchStage;
 
 /// Only a fallback for a process we don't own so a slow poll is plenty
@@ -174,10 +173,6 @@ async fn readopt(
         .services
         .events
         .game_stage(cluster_id, LaunchStage::Running);
-    state.discord.set_presence(Presence::Playing {
-        cluster: cluster.name.clone(),
-        mc_version: cluster.mc_version.clone(),
-    });
 
     let Ok(log_path) = oneclient_cluster::logs::cluster_output_log(&cluster) else {
         return;

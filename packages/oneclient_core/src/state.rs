@@ -12,7 +12,6 @@ use oneclient_auth::AuthService;
 use oneclient_common::paths;
 use oneclient_content::bundles::{BundlesManager, Prefetches};
 use oneclient_content::packages::provider::PackageProviderRegistry;
-use oneclient_discord::DiscordRpc;
 use oneclient_events::EventBus;
 use oneclient_java::JavaService;
 use oneclient_mc::MetadataStore;
@@ -38,7 +37,6 @@ pub struct LauncherState {
     pub versions: Arc<VersionsManager>,
     pub images: ImageCacheStore,
     pub games: crate::game::GameProcessManager,
-    pub discord: DiscordRpc,
 }
 
 impl LauncherServices {
@@ -88,8 +86,6 @@ impl LauncherState {
             services.requester.clone(),
             services.events.clone(),
         );
-        let discord = DiscordRpc::spawn(settings.discord_enabled);
-
         let clusters = ClusterManager::new(services.db.clone());
 
         let state = Arc::new(Self {
@@ -103,7 +99,6 @@ impl LauncherState {
             versions: Arc::new(VersionsManager::from_cache().await),
             images: ImageCacheStore::new(),
             games: crate::game::GameProcessManager::new(),
-            discord,
         });
 
         Ok(state)
@@ -216,6 +211,5 @@ pub fn run_startup_tasks(state: &Arc<LauncherState>) {
 
 pub async fn shutdown(state: &LauncherState) {
     tracing::info!("shutting the launcher down");
-    state.discord.shutdown();
     state.services.db.close().await;
 }

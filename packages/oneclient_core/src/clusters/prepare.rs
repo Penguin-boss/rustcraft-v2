@@ -95,7 +95,6 @@ pub async fn prepare_cluster(
         if err.is_cancelled() {
             tracing::info!(
                 cluster_id,
-                sentry = false,
                 error = %err,
                 "cluster preparation cancelled by the user"
             );

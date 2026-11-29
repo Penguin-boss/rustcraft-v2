@@ -36,7 +36,7 @@ pub enum PlusError {
     #[error(transparent)]
     Auth(#[from] oneclient_auth::AuthError),
 
-    #[error("no Microsoft account is signed in")]
+    #[error("no account is signed in")]
     NoAccount,
 
     #[error("Mojang rejected the Poly+ session join (HTTP {status})")]
@@ -48,8 +48,8 @@ pub enum PlusError {
     #[error("Poly+ is off because the Terms of Service and Privacy Policy were declined")]
     ConsentRequired,
 
-    #[error("Poly+ needs a Microsoft account")]
-    OfflineAccount,
+    #[error("Poly+ needs a signed-in account")]
+    NotSignedIn,
 
     #[error("Poly+ request failed (HTTP {status}): {body}")]
     Api { status: u16, body: String },
@@ -142,7 +142,7 @@ impl PlusClient {
             .await
             .ok()
             .flatten()
-            .filter(|account| account.is_microsoft() && !account.needs_sign_in())
+            .filter(|account| !account.needs_sign_in())
             .map(|account| account.id);
 
         let current = self

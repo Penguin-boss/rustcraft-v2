@@ -29,16 +29,6 @@ impl Component for SettingsLauncher {
         let defaults = LauncherSettings::default();
         let dispatch = use_dispatch();
 
-        let discord_rpc = use_state({
-            let v = settings.discord_enabled;
-            move || v
-        });
-
-        let crash_reporting = use_state({
-            let v = settings.crash_reporting;
-            move || v
-        });
-
         let start_maximized = use_state({
             let v = settings.start_maximized;
             move || v
@@ -66,8 +56,6 @@ impl Component for SettingsLauncher {
 
         let mut first = use_state(|| true);
         use_side_effect(move || {
-            let discord = *discord_rpc.read();
-            let crash = *crash_reporting.read();
             let maximized = *start_maximized.read();
             let background = *run_in_background.read();
             let tray = *show_tray_icon.read();
@@ -78,8 +66,6 @@ impl Component for SettingsLauncher {
                 return;
             }
             dispatch.edit_settings(|next| {
-                next.discord_enabled = discord;
-                next.crash_reporting = crash;
                 next.start_maximized = maximized;
                 next.run_in_background = background;
                 next.show_tray_icon = tray;
@@ -106,22 +92,6 @@ impl Component for SettingsLauncher {
             .child(section_header(t(
                 "oneclient.settings.launcher.section.general",
             )))
-            .child(settings_row(
-                IconType::Link03,
-                t("oneclient.settings.launcher.discord_rpc.title"),
-                t("oneclient.settings.launcher.discord_rpc.description"),
-                resettable(toggle(discord_rpc), discord_rpc, defaults.discord_enabled),
-            ))
-            .child(settings_row(
-                IconType::AlertTriangle,
-                t("oneclient.settings.launcher.crash_reporting.title"),
-                t("oneclient.settings.launcher.crash_reporting.description"),
-                resettable(
-                    toggle(crash_reporting),
-                    crash_reporting,
-                    defaults.crash_reporting,
-                ),
-            ))
             .child(settings_row(
                 IconType::Maximize01,
                 t("oneclient.settings.launcher.start_maximized.title"),
@@ -519,17 +489,6 @@ fn confirm_move(
 
 inventory::submit! {
     SearchItem {
-        id: "launcher.discord_rpc",
-        icon: IconType::Link03,
-        title: "oneclient.settings.launcher.discord_rpc.title",
-        description: "oneclient.settings.launcher.discord_rpc.description",
-        keywords: &["discord", "rpc", "rich presence"],
-        route: Route::SettingsLauncher {},
-    }
-}
-
-inventory::submit! {
-    SearchItem {
         id: "launcher.folder",
         icon: IconType::Folder,
         title: "oneclient.settings.launcher.data_folder.title",
@@ -546,17 +505,6 @@ inventory::submit! {
             "drive",
             "disk",
         ],
-        route: Route::SettingsLauncher {},
-    }
-}
-
-inventory::submit! {
-    SearchItem {
-        id: "launcher.crash_reporting",
-        icon: IconType::AlertTriangle,
-        title: "oneclient.settings.launcher.crash_reporting.title",
-        description: "oneclient.settings.launcher.crash_reporting.description",
-        keywords: &["crash", "report", "sentry", "telemetry", "errors"],
         route: Route::SettingsLauncher {},
     }
 }

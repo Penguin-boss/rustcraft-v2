@@ -89,7 +89,7 @@ pub struct WardrobeKeys {
 pub fn plus_message(err: PlusError) -> String {
     match err {
         PlusError::ConsentRequired => t("oneclient.wardrobe.plus.consent_required").into(),
-        PlusError::OfflineAccount => t("oneclient.wardrobe.plus.offline_account").into(),
+        PlusError::NotSignedIn => t("oneclient.wardrobe.plus.not_signed_in").into(),
         PlusError::JoinRejected { status: 429, .. } => {
             t("oneclient.wardrobe.plus.join_rate_limited").into()
         }
@@ -171,9 +171,6 @@ async fn fresh_account(id: Uuid) -> Result<MinecraftAccount, String> {
         .account_for_launch(id)
         .await
         .map_err(|err| err.to_string())?;
-    if !account.is_microsoft() {
-        return Err(t("oneclient.wardrobe.account.signed_out").into());
-    }
     if account.needs_sign_in() || account.access_token.is_empty() {
         return Err(t("oneclient.wardrobe.account.needs_sign_in").into());
     }

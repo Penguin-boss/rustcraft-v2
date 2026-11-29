@@ -15,7 +15,6 @@ pub mod logger;
 pub mod migration;
 pub mod recovery;
 pub mod relocate;
-pub mod reporting;
 pub mod settings;
 pub mod sharing;
 pub mod simulate;
@@ -41,7 +40,7 @@ pub use clusters::{
     estimate_cluster_download, required_java_major,
 };
 pub use disable_warnings::{DisableWarnings, fetch_disable_warnings};
-pub use error::{LauncherError, LauncherResult, SentryExclusion};
+pub use error::{ExpectedError, LauncherError, LauncherResult};
 pub use game::{
     GameError, GameVersionInfo, GameVersionKind, LaunchedGame, get_loader_versions,
     get_loaders_for_version, get_version_ids, get_versions_for_loader, launch_cluster,
@@ -97,7 +96,6 @@ pub use oneclient_content::packages::updates::{
     refresh_browser_package_updates_for, skip_browser_package_update,
 };
 pub use oneclient_db::models::SeenStatus;
-pub use oneclient_discord::{DiscordRpc, Presence};
 pub use oneclient_mc::{McError as MetadataError, MetadataStore};
 pub use settings::ProfileUpdate;
 pub use state::LauncherServices;

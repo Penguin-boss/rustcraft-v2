@@ -278,10 +278,6 @@ pub(crate) async fn send_to(
     if plus_blocked() {
         return Err(PlusError::ConsentRequired);
     }
-    if !account.is_microsoft() {
-        return Err(PlusError::OfflineAccount);
-    }
-
     let mut stale: Option<String> = None;
     loop {
         let token = token_for(account, stale.as_deref()).await?;

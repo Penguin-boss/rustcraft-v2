@@ -22,14 +22,12 @@ polyio = {workspace = true, features = ["testing"]}
 
 [dependencies]
 # core (extra)
-discord-rich-presence.workspace = true
 interfrost.workspace = true
 oneclient_auth.workspace = true
 oneclient_cluster.workspace = true
 oneclient_common.workspace = true
 oneclient_content.workspace = true
 oneclient_db.workspace = true
-oneclient_discord.workspace = true
 oneclient_events.workspace = true
 oneclient_java.workspace = true
 oneclient_mc.workspace = true
@@ -41,9 +39,6 @@ polyio.workspace = true
 tracing-futures.workspace = true
 tracing-subscriber.workspace = true
 tracing.workspace = true
-
-sentry-tracing.workspace = true
-sentry.workspace = true
 
 # database
 sqlx.workspace = true

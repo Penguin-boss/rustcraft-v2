@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use oneclient_auth::{AccountKind, AuthService, MinecraftAccount};
+use oneclient_auth::{AuthService, MinecraftAccount};
 use oneclient_polyplus::PlusError;
 use oneclient_polyplus::instances::{self, INSTANCES_PATH, Reply};
 use reqwest::Method;
@@ -205,9 +205,9 @@ impl HttpShareStore {
             .default_account_for_launch()
             .await
             .map_err(|err| SharingError::Unavailable(err.to_string()))?
-            .filter(|account| account.kind == AccountKind::Microsoft && !account.signed_out);
+            .filter(|account| !account.signed_out);
         account.ok_or_else(|| {
-            SharingError::Unavailable("sign in with a Microsoft account to share instances".into())
+            SharingError::Unavailable("sign in with an Ely.by account to share instances".into())
         })
     }
 
@@ -217,7 +217,7 @@ impl HttpShareStore {
             .await
             .ok()
             .flatten()
-            .filter(|account| account.kind == AccountKind::Microsoft && !account.signed_out)
+            .filter(|account| !account.signed_out)
     }
 
     fn remote(record: RemoteRecord) -> RemoteShare {
@@ -259,7 +259,7 @@ fn sharing_error(err: Remote, code: Option<&ShareCode>, size: u64) -> SharingErr
             },
             (422, _) => SharingError::Corrupt(err.message),
             (401, _) => SharingError::Unavailable(
-                "sign in with a Microsoft account to share instances".into(),
+                "sign in with an Ely.by account to share instances".into(),
             ),
             _ => SharingError::Unavailable(err.message),
         }),

@@ -54,7 +54,7 @@ fn etag(revision: u64) -> String {
 fn sync_error(err: Remote, id: Option<&ShareCode>, size: u64) -> SyncError {
     match err {
         Remote::Uncommitted(_, err) => sync_error(*err, id, size),
-        Remote::Plus(PlusError::OfflineAccount) => SyncError::NotSignedIn,
+        Remote::Plus(PlusError::NotSignedIn) => SyncError::NotSignedIn,
         Remote::Plus(PlusError::ConsentRequired) => SyncError::Unavailable(
             "it needs the Terms of Service and Privacy Policy accepted in settings".into(),
         ),

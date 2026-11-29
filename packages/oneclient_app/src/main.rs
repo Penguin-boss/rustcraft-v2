@@ -237,8 +237,6 @@ fn main() {
         );
     }
 
-    let _sentry_guard = oneclient_core::reporting::init(settings.crash_reporting);
-
     #[cfg(target_os = "macos")]
     oneclient_app::platform::macos::loop_memory_collector();
 

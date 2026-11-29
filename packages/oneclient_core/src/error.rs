@@ -85,33 +85,13 @@ pub enum LauncherError {
 }
 
 impl LauncherError {
-    #[must_use]
-    pub fn auth_guidance(&self) -> Option<oneclient_auth::AuthErrorGuidance> {
-        match self {
-            LauncherError::AuthError(oneclient_auth::AuthError::Minecraft(err)) => {
-                oneclient_auth::diagnose_auth_error(err)
-            }
-            _ => None,
-        }
-    }
-
-    /// Not something to report the dialog is already gone by the time it lands
-    #[must_use]
-    pub fn is_login_cancelled(&self) -> bool {
-        matches!(
-            self,
-            LauncherError::AuthError(oneclient_auth::AuthError::LoginCancelled)
-        )
-    }
-
     /// A dialog the user backed out of rather than anything that went wrong
     #[must_use]
     pub fn is_cancelled(&self) -> bool {
-        self.is_login_cancelled()
-            || matches!(
-                self,
-                LauncherError::JavaError(oneclient_java::JavaError::Cancelled)
-            )
+        matches!(
+            self,
+            LauncherError::JavaError(oneclient_java::JavaError::Cancelled)
+        )
     }
 
     /// Whether the install is missing pieces and so is worth repairing
@@ -134,17 +114,19 @@ impl LauncherError {
     }
 }
 
-pub trait SentryExclusion {
-    fn is_sentry_excluded(&self) -> bool {
+/// Failures a user can fix (or that come from their environment) should not be
+/// treated like launcher bugs.
+pub trait ExpectedError {
+    fn is_expected(&self) -> bool {
         false
     }
 }
 
-impl SentryExclusion for LauncherError {
-    fn is_sentry_excluded(&self) -> bool {
+impl ExpectedError for LauncherError {
+    fn is_expected(&self) -> bool {
         match self {
-            LauncherError::StdIoError(e) => e.is_sentry_excluded(),
-            LauncherError::IoError(e) => e.is_sentry_excluded(),
+            LauncherError::StdIoError(e) => e.is_expected(),
+            LauncherError::IoError(e) => e.is_expected(),
             LauncherError::RequestError(e) => e.is_transient(),
             LauncherError::JavaError(e) => e.is_transient(),
             _ => false,
@@ -152,8 +134,8 @@ impl SentryExclusion for LauncherError {
     }
 }
 
-impl SentryExclusion for std::io::Error {
-    fn is_sentry_excluded(&self) -> bool {
+impl ExpectedError for std::io::Error {
+    fn is_expected(&self) -> bool {
         use std::io::ErrorKind;
 
         // `ErrorKind::StorageFull` is still unstable so match raw OS codes
@@ -183,18 +165,18 @@ impl SentryExclusion for std::io::Error {
     }
 }
 
-impl SentryExclusion for reqwest::Error {
-    fn is_sentry_excluded(&self) -> bool {
+impl ExpectedError for reqwest::Error {
+    fn is_expected(&self) -> bool {
         // Connectivity problems are the user's network not a launcher bug
         self.is_timeout() || self.is_connect()
     }
 }
 
-impl SentryExclusion for polyio::IOError {
-    fn is_sentry_excluded(&self) -> bool {
+impl ExpectedError for polyio::IOError {
+    fn is_expected(&self) -> bool {
         match self {
             polyio::IOError::IOError(source) | polyio::IOError::PathIOError { source, .. } => {
-                source.is_sentry_excluded()
+                source.is_expected()
             }
             _ => false,
         }
@@ -238,7 +220,6 @@ mod tests {
     #[test]
     fn dismissing_a_dialog_is_a_cancellation_not_a_failure() {
         assert!(LauncherError::JavaError(oneclient_java::JavaError::Cancelled).is_cancelled());
-        assert!(LauncherError::AuthError(oneclient_auth::AuthError::LoginCancelled).is_cancelled());
     }
 
     /// The whole point of the split anything that is not a dismissal keeps
