@@ -1,3 +1,4 @@
+use crate::effects::LowPerformanceExt;
 use freya::animation::{AnimNum, Ease, OnCreation, use_animation};
 use freya::prelude::*;
 
@@ -131,9 +132,9 @@ impl Component for FilterPanel {
             .offset_y((progress - 1.0) * 6.)
             .corner_radius(rounded(10.))
             .background(colors::page_elevated().with_a(230))
-            .backdrop_blur(12.)
+            .low_perf_blur(12.)
             .border(crate::ui::border_all_color(1., colors::component_border()))
-            .shadow(Shadow::from((
+            .low_perf_shadow(Shadow::from((
                 0.,
                 8.,
                 32.,

@@ -78,9 +78,9 @@ pub fn java_arguments(
     Ok(parsed)
 }
 
-const ZGC_MIN_HEAP_MB: u32 = 8192;
-
-const ZGC_RAM_PER_HEAP: u32 = 3;
+/// At and above this heap G1's extra GC threads pay for themselves; below it
+/// SerialGC keeps a small machine responsive and its footprint down.
+const SERIAL_GC_MAX_HEAP_MB: u32 = 2048;
 
 const INITIAL_HEAP_MB: u32 = 512;
 
@@ -89,43 +89,29 @@ pub fn performance_flags(
     java_major: u32,
     java_arch: &str,
     mem_max: u32,
-    total_ram_mb: u32,
+    _total_ram_mb: u32,
     custom_args: &[String],
 ) -> Vec<String> {
     let mut flags = vec![format!("-Xms{}M", mem_max.min(INITIAL_HEAP_MB))];
 
     let collector_chosen = custom_args.iter().any(|arg| is_collector_flag(arg));
 
-    let use_zgc = !collector_chosen
-        && java_major >= 21
-        && is_64_bit(java_arch)
-        && mem_max >= ZGC_MIN_HEAP_MB
-        && total_ram_mb / ZGC_RAM_PER_HEAP >= mem_max;
-    let use_g1 = !collector_chosen && !use_zgc && java_major >= 8;
-
     let compact_headers = java_major >= 24 && is_64_bit(java_arch);
     if compact_headers && java_major == 24 {
         flags.push("-XX:+UnlockExperimentalVMOptions".to_string());
     }
 
-    if use_zgc {
-        flags.push("-XX:+UseZGC".to_string());
-        if java_major <= 22 {
-            flags.push("-XX:+ZGenerational".to_string());
+    if !collector_chosen {
+        // ZGC is never selected: it needs a much larger heap and much more
+        // spare RAM than the machines this launcher targets.
+        if mem_max < SERIAL_GC_MAX_HEAP_MB || java_major < 8 {
+            flags.push("-XX:+UseSerialGC".to_string());
+        } else {
+            flags.push("-XX:+UseG1GC".to_string());
+            flags.push("-XX:+ParallelRefProcEnabled".to_string());
+            flags.push("-XX:MaxGCPauseMillis=50".to_string());
+            flags.push("-XX:+ExplicitGCInvokesConcurrent".to_string());
         }
-        let heap_chosen = custom_args.iter().any(|arg| {
-            arg.starts_with("-Xmx")
-                || arg.starts_with("-XX:MaxHeapSize=")
-                || arg.starts_with("-XX:SoftMaxHeapSize=")
-        });
-        if !heap_chosen {
-            flags.push(format!("-XX:SoftMaxHeapSize={}M", mem_max / 2));
-        }
-    } else if use_g1 {
-        flags.push("-XX:+UseG1GC".to_string());
-        flags.push("-XX:+ParallelRefProcEnabled".to_string());
-        flags.push("-XX:MaxGCPauseMillis=50".to_string());
-        flags.push("-XX:+ExplicitGCInvokesConcurrent".to_string());
     }
 
     if compact_headers {
@@ -627,7 +613,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::{
-        HashMap, Library, Path, SidedDataEntry, ZGC_MIN_HEAP_MB, append_profile_game_arguments,
+        HashMap, Library, Path, SidedDataEntry, append_profile_game_arguments,
         classpaths, drop_repeated_arguments, get_library, is_collector_flag, java_arguments,
         minecraft_arguments, performance_flags, processor_arguments, split_custom_args,
     };
@@ -733,39 +719,41 @@ mod tests {
     }
 
     #[test]
-    fn a_small_heap_gets_g1_rather_than_zgc() {
-        for mem in [2048, 4096, ZGC_MIN_HEAP_MB - 1] {
+    fn a_sub_two_gigabyte_heap_gets_serial_gc() {
+        for mem in [256, 1024, 2047] {
             let flags = flags(21, "amd64", mem);
+            assert!(flags.contains(&"-XX:+UseSerialGC".to_string()), "{mem}M");
             assert!(
-                !flags.iter().any(|f| f.contains("UseZGC")),
-                "{mem}M is not enough heap for ZGC to stay ahead of a modded client"
-            );
-            assert!(flags.contains(&"-XX:+UseG1GC".to_string()));
-        }
-    }
-
-    #[test]
-    fn a_large_heap_still_gets_zgc() {
-        for mem in [ZGC_MIN_HEAP_MB, 12288, 16384] {
-            let flags = flags(21, "amd64", mem);
-            assert!(flags.contains(&"-XX:+UseZGC".to_string()));
-            assert!(flags.contains(&format!("-XX:SoftMaxHeapSize={}M", mem / 2)));
-            assert!(
-                !flags.contains(&"-XX:+UseG1GC".to_string()),
-                "only one collector may be selected"
+                !flags
+                    .iter()
+                    .any(|f| f.contains("UseG1GC") || f.contains("UseZGC")),
+                "{mem}M must select exactly one collector"
             );
         }
     }
 
     #[test]
-    fn a_large_heap_without_spare_ram_gets_g1() {
-        for (mem, total) in [(8192, 16384), (8806, 17408), (12288, 32000)] {
+    fn a_two_gigabyte_heap_and_above_gets_g1() {
+        for mem in [2048, 4096, 12288, 16384] {
+            let flags = flags(21, "amd64", mem);
+            assert!(flags.contains(&"-XX:+UseG1GC".to_string()), "{mem}M");
+            assert!(
+                !flags
+                    .iter()
+                    .any(|f| f.contains("UseZGC") || f.contains("SoftMaxHeapSize")),
+                "{mem}M must not select ZGC or size the heap"
+            );
+        }
+    }
+
+    #[test]
+    fn zgc_is_never_selected_whatever_the_heap_or_ram() {
+        for (mem, total) in [(2048, 4096), (8192, 16384), (16384, 65536)] {
             let flags = performance_flags(25, "amd64", mem, total, &[]);
             assert!(
                 !flags.iter().any(|f| f.contains("UseZGC")),
                 "{mem}M on {total}M"
             );
-            assert!(flags.contains(&"-XX:+UseG1GC".to_string()));
         }
     }
 
@@ -814,14 +802,11 @@ mod tests {
     }
 
     #[test]
-    fn a_custom_heap_limit_drops_our_soft_max() {
+    fn a_custom_heap_limit_does_not_change_the_collector() {
         for arg in ["-Xmx2048M", "-XX:MaxHeapSize=2g", "-XX:SoftMaxHeapSize=1g"] {
             let flags = performance_flags(21, "amd64", 16384, 65536, &custom(arg));
-            assert!(flags.contains(&"-XX:+UseZGC".to_string()));
-            assert!(
-                !flags.iter().any(|f| f.starts_with("-XX:SoftMaxHeapSize")),
-                "{arg} should leave the soft limit to the user"
-            );
+            assert!(flags.contains(&"-XX:+UseG1GC".to_string()), "{arg}");
+            assert!(!flags.iter().any(|f| f.starts_with("-XX:SoftMaxHeapSize")));
         }
     }
 
@@ -842,14 +827,6 @@ mod tests {
     fn unrelated_custom_arguments_leave_the_collector_alone() {
         let flags = performance_flags(21, "amd64", 4096, 65536, &custom("-Dfoo=bar -Xss1M"));
         assert!(flags.contains(&"-XX:+UseG1GC".to_string()));
-    }
-
-    #[test]
-    fn zgc_is_asked_for_a_young_generation_only_before_23() {
-        assert!(flags(21, "amd64", 16384).contains(&"-XX:+ZGenerational".to_string()));
-        assert!(flags(22, "aarch64", 16384).contains(&"-XX:+ZGenerational".to_string()));
-        assert!(!flags(23, "amd64", 16384).contains(&"-XX:+ZGenerational".to_string()));
-        assert!(!flags(25, "amd64", 16384).contains(&"-XX:+ZGenerational".to_string()));
     }
 
     #[test]
@@ -933,8 +910,10 @@ mod tests {
             flags(25, "aarch64", 16384),
             vec![
                 "-Xms512M",
-                "-XX:+UseZGC",
-                "-XX:SoftMaxHeapSize=8192M",
+                "-XX:+UseG1GC",
+                "-XX:+ParallelRefProcEnabled",
+                "-XX:MaxGCPauseMillis=50",
+                "-XX:+ExplicitGCInvokesConcurrent",
                 "-XX:+UseCompactObjectHeaders"
             ]
         );
@@ -944,20 +923,17 @@ mod tests {
     fn a_tiny_profile_never_starts_above_its_ceiling() {
         assert_eq!(
             flags(21, "amd64", 256),
-            vec![
-                "-Xms256M",
-                "-XX:+UseG1GC",
-                "-XX:+ParallelRefProcEnabled",
-                "-XX:MaxGCPauseMillis=50",
-                "-XX:+ExplicitGCInvokesConcurrent",
-            ],
+            vec!["-Xms256M", "-XX:+UseSerialGC"],
             "a start size above the maximum is refused by the JVM outright"
         );
     }
 
     #[test]
-    fn a_java_7_runtime_is_left_untouched() {
-        assert_eq!(flags(7, "amd64", 4096), vec!["-Xms512M"]);
+    fn a_java_7_runtime_gets_serial_gc() {
+        assert_eq!(
+            flags(7, "amd64", 4096),
+            vec!["-Xms512M", "-XX:+UseSerialGC"]
+        );
     }
 
     fn install_jars(tag: &str, jars: &[&str]) -> (std::path::PathBuf, std::path::PathBuf) {

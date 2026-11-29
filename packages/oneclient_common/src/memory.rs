@@ -16,6 +16,18 @@ pub fn total_ram_mb() -> u32 {
     })
 }
 
+/// Low-end machines keep the Java heap small: at most 2 GB, and never more
+/// than half of the installed RAM. 512 MB is the floor for a usable JVM.
+#[must_use]
+pub fn low_end_mem_max() -> u32 {
+    low_end_mem_max_for_total(total_ram_mb())
+}
+
+#[must_use]
+pub fn low_end_mem_max_for_total(total_mb: u32) -> u32 {
+    (total_mb / 2).clamp(512, 2048)
+}
+
 #[must_use]
 pub fn default_mem_max() -> u32 {
     default_mem_max_for_total(total_ram_mb())
@@ -51,5 +63,14 @@ mod tests {
     #[test]
     fn a_machine_that_reports_nothing_still_gets_a_heap() {
         assert_eq!(default_mem_max_for_total(0), 2048);
+    }
+
+    #[test]
+    fn the_low_end_heap_is_capped_at_half_the_ram_and_two_gigabytes() {
+        assert_eq!(super::low_end_mem_max_for_total(3987), 1993); // 4 GB
+        assert_eq!(super::low_end_mem_max_for_total(8192), 2048); // 8 GB
+        assert_eq!(super::low_end_mem_max_for_total(16384), 2048); // 16 GB
+        assert_eq!(super::low_end_mem_max_for_total(512), 512); // floor
+        assert_eq!(super::low_end_mem_max_for_total(0), 512);
     }
 }

@@ -2,6 +2,7 @@ mod index;
 mod package;
 
 pub use index::Browser;
+use crate::effects::LowPerformanceExt;
 use index::state_key;
 pub(crate) use index::{browsable_type, encode_package_id};
 
@@ -561,7 +562,7 @@ impl Component for PackageBanner {
                         .position(Position::new_absolute().top(0.).left(0.))
                         .width(Size::fill())
                         .height(Size::fill())
-                        .backdrop_blur(12.)
+                        .low_perf_blur(12.)
                         .background(colors::page_elevated().with_a(120))
                         .overflow(Overflow::Clip)
                         .layer(Layer::Relative(3))

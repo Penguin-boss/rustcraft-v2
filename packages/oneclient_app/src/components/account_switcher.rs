@@ -1,3 +1,4 @@
+use crate::effects::LowPerformanceExt;
 use freya::{
     animation::{AnimNum, Ease, OnCreation, use_animation},
     prelude::*,
@@ -94,7 +95,7 @@ impl Component for AccountPanel {
             .opacity(progress)
             .margin(Gaps::new((1.0 - progress) * -8.0, 0., 0., 0.))
             .background(colors::page_elevated().with_a(220))
-            .backdrop_blur(12.)
+            .low_perf_blur(12.)
             .corner_radius(rounded(12.))
             .border(
                 Border::new()
@@ -102,7 +103,7 @@ impl Component for AccountPanel {
                     .width(1.)
                     .alignment(BorderAlignment::Inner),
             )
-            .shadow(Shadow::from((
+            .low_perf_shadow(Shadow::from((
                 0.,
                 8.,
                 32.,

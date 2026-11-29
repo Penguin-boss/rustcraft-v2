@@ -1,7 +1,7 @@
 # HANDOFF - MyLauncher (fork of Polyfrost/OneLauncher)
 
-> STATUS: Steps 0-2 done. Step 3 (low-end tuning) is next.
-> NEXT ACTION: execute Step 3. Commit with `git add -A && git commit` after each step; the user asked to continue through all steps without stopping.
+> STATUS: Steps 0-3 done. Step 4 (branding) is next.
+> NEXT ACTION: execute Step 4. Commit with `git add -A && git commit` after each step; the user asked to continue through all steps without stopping.
 
 ## 0. Repo facts (read these first)
 
@@ -39,12 +39,13 @@ Turn OneLauncher into **MyLauncher** with:
 ## 3. What is done
 
 - Step 0: read the repo, mapped all Microsoft/Sentry/Discord touchpoints, wrote this file, `git init` + baseline commit.
+- Step 3 (low-end tuning): `LauncherSettings.low_performance_mode` (default true) with a toggle in Settings > Appearance and i18n. `oneclient_common/src/memory.rs` gained `low_end_mem_max()` = `(total/2).clamp(512, 2048)`; `game/launch.rs` clamps the resolved heap to it in low mode and reuses that value for the session record. `oneclient_mc/src/arguments.rs::performance_flags` no longer considers ZGC: custom GC wins, otherwise SerialGC below 2 GB (or Java < 8) and G1 at/above 2 GB, `-Xms` = min(512, heap); tests updated. `NetConfig.max_inflight_requests` (default 64) replaces the hardcoded semaphore; `set_config` swaps it, low mode sets 4 via `settings::LOW_PERFORMANCE_CONCURRENCY`. New `oneclient_app/src/effects.rs` global switch + `LowPerformanceExt` routes all 32 `shadow`/`backdrop_blur` call sites (19 files) through `low_perf_*`; animation clock and `use_animations_enabled` also respect low mode. Release profile is `opt-level = "s"`, `lto = "thin"`, codegen-units 1, panic abort, strip.
 - Step 2 (Ely.by): added `keyring = "=3.6.3"` with the `windows-native` feature and refreshed `Cargo.lock`. New `oneclient_auth/src/ely.rs` implements authenticate/refresh/validate/invalidate/signout against `https://authserver.ely.by/auth`, maps 2FA (`password:code`) and invalid-credential errors, and exposes `parse_authenticate_response` with unit tests (task item 5) plus `skin_url`. New `keychain.rs` stores an access/refresh/client-token JSON blob in the Windows Credential Manager (service `org.mylauncher.MyLauncher`). `MinecraftAccount` now has `client_token`, all three token fields are `#[serde(skip)]` so `auth.json` cannot contain them, and its Debug impl redacts them. `AuthService` now has `add_ely_account`, silent validate/refresh at launch, network-down fallback that still launches, `RefreshRejected` -> signed out, keychain cleanup + remote invalidate on remove, and `sign_out`. New `oneclient_core/src/game/authlib.rs` downloads `authlib-injector-1.2.8.jar` once into `paths::authlib_injector_file()` and launch pushes `-javaagent:<path>=https://authserver.ely.by/api/authlib-injector`; `${user_type}` is now `mojang`. New `components/ely_login.rs` dialog (masked password, 2FA hint) wired into the account switcher ("Add Ely.by account" + per-row "Remove account"), Settings > Accounts and onboarding, with an app-side `AddElyAccountMutation`. `use_player_skin` now reads `https://skinsystem.ely.by/skin/<uuid>.png`. i18n keys added. `cargo metadata` and rustfmt parse checks pass.
 - Step 1 (Microsoft/Sentry/Discord removal): deleted `oneclient_auth/src/{msa,diagnostics,offline}.rs`, `tests/offline.rs`, `core/examples/auth_msa.rs`, `core/src/reporting.rs`, `app/src/components/microsoft_login.rs` and the whole `packages/oneclient_discord` crate. Removed `AccountKind`/`MicrosoftLoginSession`/`BrowserLogin`/`DeviceCodeLogin`, MSA errors + Xbox guidance + offline helpers, the MSA login state machine, the offline gate and debug corrupt-token aid. Removed Sentry (deps, init, tracing layer, setting + UI + i18n, consent gate, `SentryExclusion` -> `ExpectedError`) and Discord RPC (deps, `LauncherState.discord`, presence calls, setting + UI + i18n, logger target). Rewrote `hooks/queries/auth.rs` (queries + remove/set-default/refresh only), `view/app/settings/accounts.rs` (list/remove/refresh/default, no add yet), `view/onboarding/account.rs` (button routes to Settings > Accounts until Step 2). Updated lobby/navbar/wardrobe/chat/polyplus/sync/sharing filters, debug page, i18n, `arguments.rs` clientId, examples. `cargo metadata` succeeds and `Cargo.lock` no longer contains sentry/discord.
 
 ## 4. What is in progress
 
-- Step 3 (low-end tuning). Nothing is half-edited; the Step 2 tree resolves with `cargo metadata` and every edited file parses with rustfmt.
+- Step 4 (branding). Nothing is half-edited; the Step 3 tree resolves with `cargo metadata` and every edited file parses with rustfmt.
 
 ## 5. Key architecture
 
@@ -54,7 +55,8 @@ Turn OneLauncher into **MyLauncher** with:
 - Ely.by launch integration: cache + `-javaagent` in `oneclient_core/src/game/authlib.rs` (download URL pinned to authlib-injector v1.2.8), wired in `game/launch.rs`; `${user_type}` is `mojang` in `oneclient_mc/src/arguments.rs`.
 - Launch: `oneclient_core/src/game/launch.rs` -> `oneclient_mc/src/arguments.rs::java_arguments()`. JVM tuning is `performance_flags()` in the latter. Account access token is substituted into `${accessToken}` / `${auth_access_token}` / `${auth_session}`.
 - Settings: `LauncherSettings` in `oneclient_core/src/settings/launcher.rs` (serde JSON, `#[serde(default)]`). `settings/store.rs` loads/saves with per-field salvage; `settings/mod.rs::net_config()` pushes settings into `NetConfig`.
-- HTTP: `oneclient_net/src/service.rs` has the real in-flight limit (`MAX_INFLIGHT_REQUESTS = 64`). `LauncherSettings::max_concurrent_requests` (default 25) is currently DEAD except in tests - wire it through if you use it.
+- HTTP: `NetConfig.max_inflight_requests` (default 64) drives the semaphore in `oneclient_net/src/service.rs`; `settings/mod.rs::net_config` sets it to 4 in low-performance mode and `LauncherSettings::max_concurrent_requests` otherwise.
+- Low-performance mode: `LauncherSettings.low_performance_mode` (default true) drives `effects::set_low_performance` (shadows/blur), the animation clock, the heap clamp in `game/launch.rs` and the network limit.
 - Branding metadata: `packages/oneclient_app/Cargo.toml` `[package.metadata.packager]` (`product-name`, `identifier`, `long-description`, formats) and the NSIS preinstall section; `packages/oneclient_app/build.rs` (Windows version resource); `packages/oneclient_app/src/constants.rs` (`WINDOW_TITLE`, `WINDOW_APP_ID`, updater URLs); `oneclient_common/src/constants.rs` (`LAUNCHER_LABEL`); `distribution/` (flatpak, aur, copr, nix, linux desktop template).
 
 ## 6. Microsoft-auth touchpoint inventory (completed in Step 1; kept as a map)
@@ -175,6 +177,8 @@ Turn OneLauncher into **MyLauncher** with:
 - Non-Windows keyring mock is non-persistent; if a future step needs Linux/macOS persistence, add `linux-native-sync-persistent`/`apple-native` features.
 - Ely.by has no separate refresh token: `access_token` and `refresh_token` hold the same Yggdrasil token. `client_token` is generated locally and kept only in the keychain.
 - `auth.json` only holds id/username/expires/signed_out now. A pre-existing Microsoft `auth.json` loads with empty tokens and shows as signed out; remove those entries in Settings > Accounts.
+- Low-performance mode clamps an explicit profile `mem_max` down to `low_end_mem_max()`; this is intentional (it is a mode, not just a default). Users who need more can turn the mode off.
+- `effects::low_performance()` is a process-wide atomic set in `OneClientApp::render` (and once in `main`), so a toggle applies on the next frame without threading state through every component.
 - Wardrobe skin/cape upload still calls Mojang profile endpoints (`oneclient_mc/src/profile.rs`); out of scope for this migration and will fail with Ely.by tokens. Reading the head/skin uses Ely.by's skin system.
 - Respect GPL-3.0 throughout; the README rename must keep the Polyfrost/OneLauncher credit.
 

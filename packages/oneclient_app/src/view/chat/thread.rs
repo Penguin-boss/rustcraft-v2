@@ -1,3 +1,4 @@
+use crate::effects::LowPerformanceExt;
 use freya::prelude::*;
 use uuid::Uuid;
 
@@ -1068,7 +1069,7 @@ impl Component for Composer {
                 .corner_radius(rounded(CARD_RADIUS_PX))
                 .background(colors::component_bg())
                 .border(inset_border(colors::component_border()))
-                .shadow(popup_shadow())
+                .low_perf_shadow(popup_shadow())
                 .child(
                     rect().padding(Gaps::new(2., 0., 0., 0.)).child(
                         label()

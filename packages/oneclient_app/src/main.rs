@@ -10,7 +10,7 @@ use oneclient_app::state::{AppState, LauncherInit};
 use oneclient_app::{
     Actions, ConfirmLinkOverlay, DisableConfirmState, DisableDependentsOverlay,
     EssentialConfirmOverlay, EssentialGuardState, EventPump, LinkConfirmState, StartMaximizedState,
-    cli, constants, events, microsoft_java, platform, router, theme, translations,
+    cli, constants, effects, events, microsoft_java, platform, router, theme, translations,
     use_provide_actions, use_provide_disable_confirm, use_provide_essential_guard,
     use_provide_link_confirm, use_provide_start_maximized, use_provide_station,
     use_settings_snapshot,
@@ -115,6 +115,7 @@ impl App for OneClientApp {
         let mut palette_revision = use_state(|| 0u32);
         theme::colors::bind_revision(palette_revision);
         let appearance = use_settings_snapshot().settings;
+        effects::set_low_performance(appearance.low_performance_mode);
         let platform = Platform::get().current_window();
         let system_dark = *platform.preferred_theme.read() == PreferredTheme::Dark;
         let scale_factor = *platform.scale_factor.read() as f32;
@@ -189,6 +190,7 @@ fn main() {
     let settings = rt.block_on(oneclient_core::settings::store::load_settings(None));
 
     oneclient_common::consent::init(settings.declined_tos);
+    effects::set_low_performance(settings.low_performance_mode);
 
     let abandoned_move = settings
         .data_dir

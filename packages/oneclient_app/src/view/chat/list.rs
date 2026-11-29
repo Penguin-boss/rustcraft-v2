@@ -1,3 +1,4 @@
+use crate::effects::LowPerformanceExt;
 use std::collections::HashMap;
 use std::hash::Hash;
 use std::sync::Arc;
@@ -328,7 +329,7 @@ impl Component for StatusMenu {
             .corner_radius(rounded(ROW_RADIUS_PX))
             .background(colors::component_bg())
             .border(inset_border(colors::component_border()))
-            .shadow(popup_shadow())
+            .low_perf_shadow(popup_shadow())
             .child(option(
                 PlayerStatus::Online,
                 t("oneclient.chat.status.online"),

@@ -10,12 +10,21 @@ pub use oneclient_common::Resolution;
 
 pub mod store;
 
+/// Low-performance mode keeps only a handful of downloads in flight so a 4 GB
+/// machine is not starved by the launcher's own network work.
+pub const LOW_PERFORMANCE_CONCURRENCY: usize = 4;
+
 /// Pushed down by the composition layer on every settings change so the HTTP
 /// client never reaches back into global settings (and thus into its own owner)
 #[must_use]
 pub fn net_config(settings: &LauncherSettings) -> oneclient_net::NetConfig {
     oneclient_net::NetConfig {
         nightly_bundles: settings.nightly_bundles,
+        max_inflight_requests: if settings.low_performance_mode {
+            LOW_PERFORMANCE_CONCURRENCY
+        } else {
+            settings.max_concurrent_requests.max(1)
+        },
         ..oneclient_net::NetConfig::default().with_overrides(
             settings.curseforge_api_key.as_deref(),
             settings.modrinth_api_key.as_deref(),

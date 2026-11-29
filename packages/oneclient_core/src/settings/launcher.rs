@@ -57,6 +57,9 @@ pub struct LauncherSettings {
     pub settings_version: u32,
     pub log_debug: bool,
     pub auto_update: bool,
+    /// Keeps animation, blur and shadow work off, and caps the game heap for
+    /// low-memory machines. On by default.
+    pub low_performance_mode: bool,
     pub max_concurrent_requests: usize,
     pub global_game_settings: GameSettingsProfile,
     pub allow_parallel_running_clusters: bool,
@@ -122,6 +125,7 @@ impl Default for LauncherSettings {
             settings_version: CURRENT_SETTINGS_VERSION,
             log_debug: false,
             auto_update: true,
+            low_performance_mode: true,
             max_concurrent_requests: 25,
             global_game_settings: GameSettingsProfile::default_global_profile(),
             allow_parallel_running_clusters: true,

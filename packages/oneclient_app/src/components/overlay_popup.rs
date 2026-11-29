@@ -1,3 +1,4 @@
+use crate::effects::LowPerformanceExt;
 use std::cell::RefCell;
 
 use freya::{
@@ -48,7 +49,7 @@ pub fn popup_surface(progress: f32) -> Rect {
         .opacity(progress)
         .margin(Gaps::new((1. - progress) * -PANEL_SLIDE_PX, 0., 0., 0.))
         .background(colors::page_elevated().with_a(220))
-        .backdrop_blur(12.)
+        .low_perf_blur(12.)
         .corner_radius(rounded(PANEL_RADIUS_PX))
         .border(
             Border::new()
@@ -56,7 +57,7 @@ pub fn popup_surface(progress: f32) -> Rect {
                 .width(1.)
                 .alignment(BorderAlignment::Inner),
         )
-        .shadow(Shadow::from((
+        .low_perf_shadow(Shadow::from((
             0.,
             8.,
             32.,

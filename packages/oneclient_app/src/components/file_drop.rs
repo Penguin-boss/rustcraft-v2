@@ -1,6 +1,7 @@
 //! Freya emits one `FileDrop` event per file within a single batch so the shell
 //! handler accumulates them before the prompt first renders
 
+use crate::effects::LowPerformanceExt;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -221,7 +222,7 @@ impl Component for DropVeil {
                     .corner_radius(rounded(16.))
                     .background(colors::card())
                     .border(border_all_color(1., colors::brand().with_a(120)))
-                    .shadow(Shadow::from((
+                    .low_perf_shadow(Shadow::from((
                         0.,
                         16.,
                         44.,
@@ -327,7 +328,7 @@ impl Component for DropPrompt {
                             .corner_radius(rounded(16.))
                             .background(colors::card())
                             .border(border_all_color(1., colors::component_border()))
-                            .shadow(Shadow::from((
+                            .low_perf_shadow(Shadow::from((
                                 0.,
                                 18.,
                                 52.,

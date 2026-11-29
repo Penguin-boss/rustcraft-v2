@@ -1,3 +1,4 @@
+use crate::effects::LowPerformanceExt;
 use std::collections::{HashMap, HashSet};
 
 use accesskit::Toggled;
@@ -235,7 +236,7 @@ fn dialog(
         .corner_radius(rounded(18.))
         .background(colors::page_elevated())
         .border(border_all_color(1., colors::component_border()))
-        .shadow(Shadow::from((
+        .low_perf_shadow(Shadow::from((
             0.,
             24.,
             64.,

@@ -1,3 +1,4 @@
+use crate::effects::LowPerformanceExt;
 use std::time::Duration;
 
 use freya::animation::*;
@@ -229,7 +230,7 @@ impl Component for ClusterCard {
                     .on_pointer_out(move |_| {
                         *hovering.write() = false;
                     })
-                    .shadow(
+                    .low_perf_shadow(
                         Shadow::new()
                             .blur(24.)
                             .spread(12.)
@@ -480,7 +481,7 @@ impl Component for BlurredArt {
                     .position(Position::new_absolute())
                     .overflow(Overflow::Clip)
                     .layer(Layer::Relative(3))
-                    .backdrop_blur(MODPACK_BLUR)
+                    .low_perf_blur(MODPACK_BLUR)
                     .background(MODPACK_TINT),
             )
             .into_element()
@@ -536,7 +537,7 @@ impl Component for OtherVersionsTile {
             } else {
                 colors::ghost_overlay_hover()
             })
-            .backdrop_blur(32.)
+            .low_perf_blur(32.)
             .a11y_id(a11y_id)
             .a11y_focusable(true)
             .a11y_role(AccessibilityRole::Button)
@@ -547,7 +548,7 @@ impl Component for OtherVersionsTile {
             .on_pointer_leave(move |_| {
                 *hovering.write() = false;
             })
-            .shadow(
+            .low_perf_shadow(
                 Shadow::new()
                     .blur(24.)
                     .spread(12.)

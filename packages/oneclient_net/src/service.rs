@@ -13,8 +13,6 @@ use crate::response::{ResponseExt, ResponseOptions};
 
 const MAX_THROTTLE_RETRIES: u32 = 6;
 
-const MAX_INFLIGHT_REQUESTS: usize = 64;
-
 fn retry_after(response: &Response) -> Option<std::time::Duration> {
     let raw = response
         .headers()
@@ -80,7 +78,7 @@ fn apply_curseforge_auth(
 pub struct RequestClient {
     client: reqwest::Client,
     http1: reqwest::Client,
-    semaphore: Arc<Semaphore>,
+    semaphore: Arc<ArcSwap<Semaphore>>,
     /// Shared across every clone so a settings save is visible to in-flight
     /// handles
     /// `ArcSwap` rather than a lock which would serialise requests
@@ -98,6 +96,10 @@ impl RequestClient {
     }
 
     pub fn set_config(&self, config: NetConfig) {
+        let limit = config.max_inflight_requests.max(1);
+        if self.config.load().max_inflight_requests != limit {
+            self.semaphore.store(Arc::new(Semaphore::new(limit)));
+        }
         self.config.store(Arc::new(config));
     }
 
@@ -122,7 +124,9 @@ impl RequestClient {
         Ok(Self {
             client,
             http1,
-            semaphore: Arc::new(Semaphore::new(MAX_INFLIGHT_REQUESTS)),
+            semaphore: Arc::new(ArcSwap::from_pointee(Semaphore::new(
+                config.max_inflight_requests.max(1),
+            ))),
             config: Arc::new(ArcSwap::from_pointee(config)),
         })
     }
@@ -161,8 +165,9 @@ impl RequestClient {
         );
 
         let res = loop {
+            let semaphore = self.semaphore.load_full();
             let permit = if request.options.use_semaphore {
-                self.semaphore.acquire().await.ok()
+                semaphore.acquire().await.ok()
             } else {
                 None
             };

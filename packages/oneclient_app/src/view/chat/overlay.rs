@@ -1,3 +1,4 @@
+use crate::effects::LowPerformanceExt;
 use freya::prelude::*;
 
 use crate::components::{OVERLAY_BASE_LEVEL, OverlayPopup, popup_surface, use_popup_intro};
@@ -91,7 +92,7 @@ impl Component for PoppedNotice {
             .cross_align(Alignment::Center)
             .corner_radius(rounded(ROW_RADIUS_PX))
             .background(colors::page().with_a(209))
-            .backdrop_blur(40.)
+            .low_perf_blur(40.)
             .border(inset_border(colors::component_border()))
             .child(
                 label()

@@ -1,3 +1,4 @@
+use crate::effects::LowPerformanceExt;
 use freya::prelude::*;
 
 use crate::components::{Button, Icon, IconType, OverlayPopup, TextInput};
@@ -265,7 +266,7 @@ impl Component for ColorPicker {
                                 .width(2.)
                                 .alignment(BorderAlignment::Inner),
                         )
-                        .shadow(handle_shadow()),
+                        .low_perf_shadow(handle_shadow()),
                 );
 
             let hue_bar = rect()
@@ -314,7 +315,7 @@ impl Component for ColorPicker {
                         .height(Size::px(HUE_HANDLE))
                         .corner_radius(rounded(HUE_HANDLE))
                         .background(Color::WHITE)
-                        .shadow(handle_shadow()),
+                        .low_perf_shadow(handle_shadow()),
                 );
 
             let hex_row = rect()
@@ -370,7 +371,7 @@ impl Component for ColorPicker {
                         .corner_radius(rounded(16.))
                         .background(colors::page_elevated())
                         .border(border_all_color(1., colors::component_border()))
-                        .shadow(Shadow::from((
+                        .low_perf_shadow(Shadow::from((
                             0.,
                             8.,
                             32.,

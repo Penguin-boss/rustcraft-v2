@@ -464,15 +464,25 @@ async fn start(
         updated,
     )?;
 
+    // Low-performance mode caps the heap the same way it caps the launcher's
+    // own effects: min(2 GB, half of RAM). An explicit profile value can only
+    // lower it further.
+    let requested_mem_max = profile
+        .mem_max
+        .unwrap_or_else(oneclient_common::default_mem_max);
+    let mem_max = if state.settings.read().low_performance_mode {
+        requested_mem_max.min(oneclient_common::low_end_mem_max())
+    } else {
+        requested_mem_max
+    };
+
     let mut jvm_args = arguments::java_arguments(
         arg_map.get(&ArgumentType::Jvm).map(Vec::as_slice),
         &natives,
         &libraries,
         &classpaths,
         &version_name,
-        profile
-            .mem_max
-            .unwrap_or_else(oneclient_common::default_mem_max),
+        mem_max,
         jvm_args_with(profile.launch_args.as_deref(), extra_jvm_arg),
         &java.os_arch,
         java.major,
@@ -629,14 +639,7 @@ async fn start(
     stage(LaunchStage::Running);
     state.games.set_pid(cluster_id, pid);
 
-    let recorder = SessionRecorder::start(
-        state,
-        cluster_id,
-        profile
-            .mem_max
-            .unwrap_or_else(oneclient_common::default_mem_max),
-        &java,
-    )
+    let recorder = SessionRecorder::start(state, cluster_id, mem_max, &java)
     .await;
 
     // Pinned to the session row so that if the launcher exits first the next

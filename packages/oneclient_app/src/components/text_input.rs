@@ -1,3 +1,4 @@
+use crate::effects::LowPerformanceExt;
 use freya::prelude::*;
 
 use crate::components::{Button, Icon, IconType, OverlayPopup};
@@ -262,7 +263,7 @@ impl Component for TextInput {
                 .child(
                     rect()
                         .corner_radius(rounded(8.))
-                        .shadow(Shadow::from((
+                        .low_perf_shadow(Shadow::from((
                             0.,
                             8.,
                             32.,

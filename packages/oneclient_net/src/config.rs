@@ -10,6 +10,9 @@ pub struct NetConfig {
     pub plus_api_url: String,
     /// Pulls bundles from DataStorageV2's nightly channel instead of stable
     pub nightly_bundles: bool,
+    /// How many requests the client may have in flight at once. Low-performance
+    /// mode lowers this to 4.
+    pub max_inflight_requests: usize,
 }
 
 impl Default for NetConfig {
@@ -21,6 +24,7 @@ impl Default for NetConfig {
             meta_url_base: constants::META_URL_BASE.to_string(),
             plus_api_url: constants::PLUS_BACKEND_URL.to_string(),
             nightly_bundles: false,
+            max_inflight_requests: 64,
         }
     }
 }

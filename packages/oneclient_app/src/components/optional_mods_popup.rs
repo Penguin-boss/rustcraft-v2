@@ -1,3 +1,4 @@
+use crate::effects::LowPerformanceExt;
 use std::collections::{HashMap, HashSet};
 
 use freya::prelude::*;
@@ -158,7 +159,7 @@ fn dialog(
         .corner_radius(rounded(16.))
         .background(colors::card())
         .border(border_all_color(1., colors::component_border()))
-        .shadow(Shadow::from((
+        .low_perf_shadow(Shadow::from((
             0.,
             18.,
             52.,
