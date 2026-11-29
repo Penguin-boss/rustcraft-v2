@@ -131,6 +131,34 @@ async fn leave_party_before_sign_out(auth: std::sync::Arc<oneclient_auth::AuthSe
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct AddElyAccountKeys {
+    pub username: String,
+    pub password: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct AddElyAccountMutation;
+
+impl MutationCapability for AddElyAccountMutation {
+    type Ok = MinecraftAccount;
+    type Err = LauncherError;
+    type Keys = AddElyAccountKeys;
+
+    async fn run(&self, keys: &Self::Keys) -> Result<Self::Ok, Self::Err> {
+        Ok(crate::launcher::state()?
+            .auth
+            .add_ely_account(keys.username.clone(), keys.password.clone())
+            .await?)
+    }
+
+    async fn on_settled(&self, _keys: &Self::Keys, result: &Result<Self::Ok, Self::Err>) {
+        if let Ok(account) = result {
+            invalidate_auth_queries(Some(account.id)).await;
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RemoveAccountMutation;
 
@@ -234,6 +262,10 @@ impl MutationCapability for RefreshAllAccountsMutation {
 pub type UseSetDefaultAccount = UseMutation<SetDefaultAccountMutation>;
 pub type UseRemoveAccount = UseMutation<RemoveAccountMutation>;
 pub type UseRefreshAccount = UseMutation<RefreshAccountMutation>;
+
+pub fn use_add_ely_account() -> UseMutation<AddElyAccountMutation> {
+    use_mutation(Mutation::new(AddElyAccountMutation))
+}
 
 pub fn use_remove_account() -> UseMutation<RemoveAccountMutation> {
     use_mutation(Mutation::new(RemoveAccountMutation))

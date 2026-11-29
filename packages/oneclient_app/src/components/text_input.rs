@@ -127,6 +127,12 @@ impl TextInput {
         self
     }
 
+    /// Masks the value while keeping it editable, for passwords and tokens.
+    pub fn password(mut self) -> Self {
+        self.input = self.input.mode(InputMode::new_password());
+        self
+    }
+
     pub fn mode(mut self, mode: InputMode) -> Self {
         self.input = self.input.mode(mode);
         self

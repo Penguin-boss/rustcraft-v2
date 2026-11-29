@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use super::{section_header, settings_page};
 use crate::Route;
-use crate::components::{Avatar, Button, Icon, IconType, PlayerModel};
+use crate::components::{Avatar, Button, ElyLoginDialog, Icon, IconType, PlayerModel};
 use crate::hooks::{
     RefreshAccountKeys, RemoveAccountKeys, SetDefaultAccountKeys, try_accounts,
     try_default_account, use_accounts, use_current_account, use_refresh_account,
@@ -34,6 +34,7 @@ impl Component for SettingsAccounts {
         let set_default = use_set_default_account();
         let remove = use_remove_account();
         let refresh = use_refresh_account();
+        let mut login_open = use_state(|| false);
 
         let accounts = try_accounts(&accounts_query).unwrap_or_default();
         let default_account = try_default_account(&default_query);
@@ -60,16 +61,22 @@ impl Component for SettingsAccounts {
         }
 
         settings_page()
-            .child(hero(default_account))
+            .child(hero(default_account, move |_| login_open.set(true)))
             .child(section_header(t(
                 "oneclient.settings.accounts.section.your_accounts",
             )))
             .children(rows)
+            .maybe_child(
+                (*login_open.read()).then(|| ElyLoginDialog { open: login_open }),
+            )
             .into_element()
     }
 }
 
-fn hero(account: Option<MinecraftAccount>) -> impl IntoElement {
+fn hero(
+    account: Option<MinecraftAccount>,
+    on_add: impl FnMut(Event<PressEventData>) + 'static,
+) -> impl IntoElement {
     let (name, subtitle) = match &account {
         Some(account) if account.needs_sign_in() => (
             account.username.clone(),
@@ -126,6 +133,13 @@ fn hero(account: Option<MinecraftAccount>) -> impl IntoElement {
                                 .font_size(text_size(12.))
                                 .color(colors::fg_secondary()),
                         ),
+                )
+                .child(
+                    Button::new()
+                        .primary()
+                        .on_press(on_add)
+                        .child(Icon::new(IconType::Globe01).size(16.))
+                        .text(t("oneclient.settings.accounts.add_ely")),
                 ),
         )
         .into_element()

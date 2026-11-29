@@ -43,11 +43,12 @@ pub use analytics::{
     try_cluster_analytics, try_global_analytics, use_cluster_analytics, use_global_analytics,
 };
 pub use auth::{
-    RefreshAccountKeys, RemoveAccountKeys, SetDefaultAccountKeys, UseRefreshAccount,
-    UseRemoveAccount, UseSetDefaultAccount, invalidate_auth_queries, mutation_error,
-    mutation_is_pending, mutation_is_running, mutation_ok, try_account, try_accounts,
-    try_default_account, use_account, use_accounts, use_current_account, use_default_account,
-    use_refresh_account, use_refresh_all_accounts, use_remove_account, use_set_default_account,
+    AddElyAccountKeys, AddElyAccountMutation, RefreshAccountKeys, RemoveAccountKeys,
+    SetDefaultAccountKeys, UseRefreshAccount, UseRemoveAccount, UseSetDefaultAccount,
+    invalidate_auth_queries, mutation_error, mutation_is_pending, mutation_is_running,
+    mutation_ok, try_account, try_accounts, try_default_account, use_account, use_accounts,
+    use_add_ely_account, use_current_account, use_default_account, use_refresh_account,
+    use_refresh_all_accounts, use_remove_account, use_set_default_account,
 };
 pub use bisect::{BisectAction, BisectMutation, bisect_report, use_bisect, use_bisect_mutation};
 pub use bundles::{

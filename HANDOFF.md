@@ -1,7 +1,7 @@
 # HANDOFF - MyLauncher (fork of Polyfrost/OneLauncher)
 
-> STATUS: Steps 0-1 done. Step 2 (Ely.by) is next.
-> NEXT ACTION: execute Step 2. Commit with `git add -A && git commit` after each step; the user asked to continue through all steps without stopping.
+> STATUS: Steps 0-2 done. Step 3 (low-end tuning) is next.
+> NEXT ACTION: execute Step 3. Commit with `git add -A && git commit` after each step; the user asked to continue through all steps without stopping.
 
 ## 0. Repo facts (read these first)
 
@@ -39,17 +39,19 @@ Turn OneLauncher into **MyLauncher** with:
 ## 3. What is done
 
 - Step 0: read the repo, mapped all Microsoft/Sentry/Discord touchpoints, wrote this file, `git init` + baseline commit.
+- Step 2 (Ely.by): added `keyring = "=3.6.3"` with the `windows-native` feature and refreshed `Cargo.lock`. New `oneclient_auth/src/ely.rs` implements authenticate/refresh/validate/invalidate/signout against `https://authserver.ely.by/auth`, maps 2FA (`password:code`) and invalid-credential errors, and exposes `parse_authenticate_response` with unit tests (task item 5) plus `skin_url`. New `keychain.rs` stores an access/refresh/client-token JSON blob in the Windows Credential Manager (service `org.mylauncher.MyLauncher`). `MinecraftAccount` now has `client_token`, all three token fields are `#[serde(skip)]` so `auth.json` cannot contain them, and its Debug impl redacts them. `AuthService` now has `add_ely_account`, silent validate/refresh at launch, network-down fallback that still launches, `RefreshRejected` -> signed out, keychain cleanup + remote invalidate on remove, and `sign_out`. New `oneclient_core/src/game/authlib.rs` downloads `authlib-injector-1.2.8.jar` once into `paths::authlib_injector_file()` and launch pushes `-javaagent:<path>=https://authserver.ely.by/api/authlib-injector`; `${user_type}` is now `mojang`. New `components/ely_login.rs` dialog (masked password, 2FA hint) wired into the account switcher ("Add Ely.by account" + per-row "Remove account"), Settings > Accounts and onboarding, with an app-side `AddElyAccountMutation`. `use_player_skin` now reads `https://skinsystem.ely.by/skin/<uuid>.png`. i18n keys added. `cargo metadata` and rustfmt parse checks pass.
 - Step 1 (Microsoft/Sentry/Discord removal): deleted `oneclient_auth/src/{msa,diagnostics,offline}.rs`, `tests/offline.rs`, `core/examples/auth_msa.rs`, `core/src/reporting.rs`, `app/src/components/microsoft_login.rs` and the whole `packages/oneclient_discord` crate. Removed `AccountKind`/`MicrosoftLoginSession`/`BrowserLogin`/`DeviceCodeLogin`, MSA errors + Xbox guidance + offline helpers, the MSA login state machine, the offline gate and debug corrupt-token aid. Removed Sentry (deps, init, tracing layer, setting + UI + i18n, consent gate, `SentryExclusion` -> `ExpectedError`) and Discord RPC (deps, `LauncherState.discord`, presence calls, setting + UI + i18n, logger target). Rewrote `hooks/queries/auth.rs` (queries + remove/set-default/refresh only), `view/app/settings/accounts.rs` (list/remove/refresh/default, no add yet), `view/onboarding/account.rs` (button routes to Settings > Accounts until Step 2). Updated lobby/navbar/wardrobe/chat/polyplus/sync/sharing filters, debug page, i18n, `arguments.rs` clientId, examples. `cargo metadata` succeeds and `Cargo.lock` no longer contains sentry/discord.
 
 ## 4. What is in progress
 
-- Step 2 (Ely.by). Nothing else is half-edited; the Step 1 tree resolves with `cargo metadata`.
+- Step 3 (low-end tuning). Nothing is half-edited; the Step 2 tree resolves with `cargo metadata` and every edited file parses with rustfmt.
 
 ## 5. Key architecture
 
-- `packages/oneclient_auth` owns accounts. `AuthService` (`src/service.rs`) wraps `CredentialsStore` (`src/store.rs`) which persists to `auth.json` via `oneclient_common::paths::auth_file()`. MSA protocol lives in `src/msa.rs`; Xbox error UX in `src/diagnostics.rs`; offline accounts in `src/offline.rs`; account model in `src/data.rs`.
+- `packages/oneclient_auth` owns accounts. `AuthService` (`src/service.rs`) wraps `CredentialsStore` (`src/store.rs`), which persists metadata to `auth.json`; tokens live in the OS keychain (`src/keychain.rs`). Ely.by protocol is `src/ely.rs`; the account model is `src/data.rs`.
 - `LauncherState` (`oneclient_core/src/state.rs`) holds `auth: Arc<AuthService>`. `oneclient_core/src/dev.rs` builds the same struct literal and must be updated whenever fields change.
-- UI: Freya (Rust) components under `oneclient_app/src`. Auth queries/mutations in `hooks/queries/auth.rs`; account UI in `components/account_switcher.rs`, `components/microsoft_login.rs`, `view/app/settings/accounts.rs`, `view/onboarding/account.rs`.
+- UI: Freya (Rust) components under `oneclient_app/src`. Auth queries/mutations in `hooks/queries/auth.rs`; account UI in `components/account_switcher.rs`, `components/ely_login.rs`, `view/app/settings/accounts.rs`, `view/onboarding/account.rs`.
+- Ely.by launch integration: cache + `-javaagent` in `oneclient_core/src/game/authlib.rs` (download URL pinned to authlib-injector v1.2.8), wired in `game/launch.rs`; `${user_type}` is `mojang` in `oneclient_mc/src/arguments.rs`.
 - Launch: `oneclient_core/src/game/launch.rs` -> `oneclient_mc/src/arguments.rs::java_arguments()`. JVM tuning is `performance_flags()` in the latter. Account access token is substituted into `${accessToken}` / `${auth_access_token}` / `${auth_session}`.
 - Settings: `LauncherSettings` in `oneclient_core/src/settings/launcher.rs` (serde JSON, `#[serde(default)]`). `settings/store.rs` loads/saves with per-field salvage; `settings/mod.rs::net_config()` pushes settings into `NetConfig`.
 - HTTP: `oneclient_net/src/service.rs` has the real in-flight limit (`MAX_INFLIGHT_REQUESTS = 64`). `LauncherSettings::max_concurrent_requests` (default 25) is currently DEAD except in tests - wire it through if you use it.
@@ -171,6 +173,9 @@ Turn OneLauncher into **MyLauncher** with:
 - Deleting `oneclient_discord` requires removing it from workspace `[workspace.dependencies]` AND `members` (members is `packages/*`, so just delete the dir) AND from `oneclient_core/Cargo.toml`.
 - `Cargo.lock` has no `keyring` entry. Update the lock with cargo (network works) in Step 2. CI does not use `--locked`.
 - Non-Windows keyring mock is non-persistent; if a future step needs Linux/macOS persistence, add `linux-native-sync-persistent`/`apple-native` features.
+- Ely.by has no separate refresh token: `access_token` and `refresh_token` hold the same Yggdrasil token. `client_token` is generated locally and kept only in the keychain.
+- `auth.json` only holds id/username/expires/signed_out now. A pre-existing Microsoft `auth.json` loads with empty tokens and shows as signed out; remove those entries in Settings > Accounts.
+- Wardrobe skin/cape upload still calls Mojang profile endpoints (`oneclient_mc/src/profile.rs`); out of scope for this migration and will fail with Ely.by tokens. Reading the head/skin uses Ely.by's skin system.
 - Respect GPL-3.0 throughout; the README rename must keep the Polyfrost/OneLauncher credit.
 
 ---

@@ -1,13 +1,18 @@
 use bytes::Bytes;
 use freya::prelude::*;
+use uuid::Uuid;
 
 use crate::AppAssets;
 
+/// Skins come from Ely.by's skin system, keyed by the profile UUID.
+///
+/// The model (classic/slim) is not needed for the head renderer, and asking the
+/// skin system for it would add a second request per avatar; a slim skin still
+/// composites correctly for the face.
 pub fn use_player_skin(uuid: String) -> (Bytes, bool) {
-    let profile = super::use_player_profile(uuid.clone(), None::<String>);
-
-    let (skin_url, is_slim) = crate::hooks::settled_or_loading(&profile)
-        .map_or((None, false), |profile| (profile.skin_url, profile.is_slim));
+    let skin_url = Uuid::try_parse(&uuid)
+        .ok()
+        .map(oneclient_auth::skin_url);
 
     let skin_query = super::use_cached_image(skin_url.clone(), 256);
 
@@ -17,7 +22,7 @@ pub fn use_player_skin(uuid: String) -> (Bytes, bool) {
     let default_slim = (java_string_hash(&uuid) & 1) == 1;
 
     match crate::hooks::loaded_image(skin_url.as_deref(), &skin_query) {
-        Some((_, bytes)) => (bytes, is_slim),
+        Some((_, bytes)) => (bytes, false),
         None if default_slim => (alex.read().clone(), true),
         None => (steve.read().clone(), false),
     }

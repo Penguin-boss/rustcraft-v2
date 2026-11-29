@@ -108,6 +108,11 @@ pub fn auth_file() -> PathsResult<PathBuf> {
     Ok(config_dir()?.join("auth.json"))
 }
 
+/// The cached authlib-injector agent, downloaded once and reused.
+pub fn authlib_injector_file() -> PathsResult<PathBuf> {
+    Ok(data_dir()?.join("authlib-injector.jar"))
+}
+
 pub fn themes_dir() -> PathsResult<PathBuf> {
     Ok(config_dir()?.join("themes"))
 }

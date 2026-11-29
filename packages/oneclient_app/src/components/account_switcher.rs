@@ -7,10 +7,11 @@ use oneclient_auth::MinecraftAccount;
 
 use crate::{
     Route,
-    components::{Avatar, Button, Icon, IconType, OverlayPopup},
+    components::{Avatar, Button, ElyLoginDialog, Icon, IconType, OverlayPopup},
     hooks::{
-        SetDefaultAccountKeys, try_accounts, try_default_account, use_account_switcher_open,
-        use_accounts, use_current_account, use_dispatch, use_set_default_account,
+        RemoveAccountKeys, SetDefaultAccountKeys, try_accounts, try_default_account,
+        use_account_switcher_open, use_accounts, use_current_account, use_dispatch,
+        use_remove_account, use_set_default_account,
     },
     i18n::t,
     theme::{colors, rounded, text_size},
@@ -44,6 +45,7 @@ impl Component for AccountPanel {
     fn render(&self) -> impl IntoElement {
         let accounts_query = use_accounts();
         let current_query = use_current_account();
+        let mut login_open = use_state(|| false);
 
         let default_account = try_default_account(&current_query);
         let default_id = default_account.as_ref().map(|account| account.id);
@@ -125,7 +127,12 @@ impl Component for AccountPanel {
             .child(divider())
             .child(rows)
             .child(divider())
-            .child(Footer)
+            .child(Footer {
+                open_login: login_open,
+            })
+            .maybe_child(
+                (*login_open.read()).then(|| ElyLoginDialog { open: login_open }),
+            )
     }
 }
 
@@ -203,6 +210,7 @@ impl Component for AccountRow {
 
         let dispatch = use_dispatch();
         let set_default = use_set_default_account();
+        let remove = use_remove_account();
         let mut hovered = use_state(|| false);
 
         let switch = move |_| {
@@ -261,29 +269,66 @@ impl Component for AccountRow {
                         .color(colors::success()),
                 )
             })
+            .child(
+                Button::new()
+                    .ghost()
+                    .icon()
+                    .tooltip(t("oneclient.components.account_switcher.remove"))
+                    .on_press(move |e: Event<PressEventData>| {
+                        e.stop_propagation();
+                        remove.mutate(RemoveAccountKeys { id });
+                    })
+                    .child(
+                        Icon::new(IconType::Trash01)
+                            .size(16.)
+                            .color(colors::fg_secondary()),
+                    ),
+            )
     }
 }
 
 #[derive(PartialEq)]
-struct Footer;
+struct Footer {
+    open_login: State<bool>,
+}
 
 impl Component for Footer {
     fn render(&self) -> impl IntoElement {
         let dispatch = use_dispatch();
+        let mut open_login = self.open_login;
         let open_accounts = move |_| {
             dispatch.close_account_switcher();
             let _ = RouterContext::get().push(Route::SettingsAccounts {});
         };
+        let add_account = move |_| open_login.set(true);
 
-        Button::new()
-            .ghost()
-            .small()
-            .on_press(open_accounts)
+        rect()
+            .vertical()
+            .width(Size::fill())
+            .spacing(6.)
             .child(
-                Icon::new(IconType::Users01)
-                    .size(16.)
-                    .color(colors::fg_primary()),
+                Button::new()
+                    .primary()
+                    .small()
+                    .on_press(add_account)
+                    .child(
+                        Icon::new(IconType::Plus)
+                            .size(16.)
+                            .color(colors::fg_primary()),
+                    )
+                    .text(t("oneclient.components.account_switcher.add")),
             )
-            .text(t("oneclient.components.account_switcher.manage"))
+            .child(
+                Button::new()
+                    .ghost()
+                    .small()
+                    .on_press(open_accounts)
+                    .child(
+                        Icon::new(IconType::Users01)
+                            .size(16.)
+                            .color(colors::fg_primary()),
+                    )
+                    .text(t("oneclient.components.account_switcher.manage")),
+            )
     }
 }

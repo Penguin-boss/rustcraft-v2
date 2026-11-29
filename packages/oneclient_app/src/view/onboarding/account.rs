@@ -1,8 +1,7 @@
 use freya::prelude::*;
-use freya::router::RouterContext;
 use oneclient_auth::MinecraftAccount;
 
-use crate::components::{Avatar, Button, Icon, IconType};
+use crate::components::{Avatar, Button, ElyLoginDialog, Icon, IconType};
 use crate::hooks::{try_default_account, use_current_account};
 use crate::i18n::t;
 use crate::routes::Route;
@@ -17,6 +16,7 @@ pub struct OnboardingAccount;
 impl Component for OnboardingAccount {
     fn render(&self) -> impl IntoElement {
         let account_query = use_current_account();
+        let mut login_open = use_state(|| false);
 
         let account = try_default_account(&account_query);
         let has_account = account.is_some();
@@ -31,10 +31,7 @@ impl Component for OnboardingAccount {
             ))
             .child(match &account {
                 Some(account) => account_preview(account).into_element(),
-                None => sign_in_card(move |_| {
-                    let _ = RouterContext::get().push(Route::SettingsAccounts {});
-                })
-                .into_element(),
+                None => sign_in_card(move |_| login_open.set(true)).into_element(),
             })
             .into_element();
 
@@ -52,6 +49,9 @@ impl Component for OnboardingAccount {
             .width(Size::fill())
             .height(Size::fill())
             .child(page)
+            .maybe_child(
+                (*login_open.read()).then(|| ElyLoginDialog { open: login_open }),
+            )
     }
 }
 

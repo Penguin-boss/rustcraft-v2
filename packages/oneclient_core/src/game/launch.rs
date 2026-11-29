@@ -451,6 +451,9 @@ async fn start(
     let libraries = paths::libraries_dir()?;
     let assets = paths::assets_dir()?;
 
+    // Cached once; a failure only disables online auth, the game still starts.
+    let authlib_injector = crate::game::authlib::ensure(&state.services.requester).await;
+
     let arg_map = version_info.arguments.clone().unwrap_or_default();
 
     let classpaths = arguments::classpaths(
@@ -474,6 +477,10 @@ async fn start(
         &java.os_arch,
         java.major,
     )?;
+
+    if let Some(injector) = authlib_injector.as_deref() {
+        jvm_args.push(crate::game::authlib::javaagent(injector));
+    }
 
     let mods_dir = paths::cluster_mods_dir(&cluster.folder_name)?;
     if let Some(arg) = crate::game::mods_folder_argument(

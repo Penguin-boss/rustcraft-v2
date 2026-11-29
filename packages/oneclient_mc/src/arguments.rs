@@ -408,7 +408,9 @@ pub fn parse_minecraft_argument(
         .replace("${uuid}", &uuid.simple().to_string())
         .replace("${clientid}", "")
         .replace("${user_properties}", "{}")
-        .replace("${user_type}", "msa")
+        // authlib-injector emulates a Yggdrasil server, so the legacy user type
+        // is what makes the client resolve sessions through it.
+        .replace("${user_type}", "mojang")
         .replace("${version_name}", version)
         .replace("${assets_index_name}", asset_index)
         .replace(

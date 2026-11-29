@@ -1,4 +1,5 @@
 mod analytics;
+pub mod authlib;
 mod error;
 pub mod fabric;
 mod folder_packs;

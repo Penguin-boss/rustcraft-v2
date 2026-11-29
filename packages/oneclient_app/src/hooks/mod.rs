@@ -55,7 +55,7 @@ pub(crate) use queries::{take_bundles, turn_on_bundles};
 pub(crate) use queries::use_folder_watch;
 pub use queries::wardrobe;
 pub use queries::{
-    AvailableBundlesQuery, BROWSE_PAGE_SIZE,
+    AddElyAccountKeys, AddElyAccountMutation, AvailableBundlesQuery, BROWSE_PAGE_SIZE,
     CachedImageQuery, ClusterAction,
     ClusterBundles, ClusterLogsQuery, ClusterMutation, DisableWarningsQuery, DiscardLeftoversKeys,
     DiscardLeftoversMutation, GameVersion, JavaMajorsQuery,
@@ -80,7 +80,7 @@ pub use queries::{
     settled_or_loading, stale_hashes, terms_document, terms_error, terms_is_loading, try_account,
     try_accounts, try_cluster_analytics, try_cluster_logs, try_cluster_screenshots,
     try_default_account, try_game_profile, try_global_analytics, try_leftovers, try_log_content,
-    try_storage_report, use_account, use_accounts,
+    try_storage_report, use_account, use_accounts, use_add_ely_account,
     use_available_bundles,
     use_bundle_overrides, use_bundle_updates, use_bundles_with_status, use_cached_image,
     use_changelog, use_cluster, use_cluster_analytics,
