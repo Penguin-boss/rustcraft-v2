@@ -1,0 +1,186 @@
+# HANDOFF - MyLauncher (fork of Polyfrost/OneLauncher)
+
+> STATUS: Step 0 done (repo surveyed, this file written). No source code edited yet.
+> NEXT ACTION: execute Step 1 (Microsoft removal). Commit with `git add -A && git commit`, then STOP and wait for the user to say "continue".
+
+## 0. Repo facts (read these first)
+
+- Real project root: `C:\Users\sankeerth\Downloads\OneLauncher-main\OneLauncher-main` (the clone is nested one level below the session cwd).
+  All paths in this doc are relative to that project root unless stated.
+- There was NO `.git` anywhere when this session started. `git init` was run at the project root and the baseline + this file were committed as the Step 0 commit.
+  The working tree is otherwise a pristine `Polyfrost/OneLauncher` import (all original files, no source edits).
+- Rust workspace, `members = ["packages/*"]`, edition 2024, rust-version 1.97, version 2.13.1.
+- Default build target here is Windows x64 (`oneclient_app` is a Freya desktop UI, not Tauri, despite the old packager NSIS text).
+- We CANNOT compile locally (no MSVC linker). `cargo` 1.99.1 and network DO work; `cargo metadata` / `cargo generate-lockfile` are usable to update `Cargo.lock`. Do not assume a successful `cargo check`.
+- CI builds with `cargo build --release --bin oneclient_app` (no `--locked`), so a stale `Cargo.lock` does not fail CI, but keep it tidy.
+- The local cargo registry cache already contains `keyring-3.6.3` (and `windows-0.62.2`).
+
+## 1. Goal
+
+Turn OneLauncher into **MyLauncher** with:
+
+1. No Microsoft login. Remove Microsoft/Xbox/Minecraft-services auth, Sentry and Discord RPC. Ely.by is the ONLY account type; no offline accounts. Remove the offline-account gating that required a Microsoft account.
+2. Ely.by login via the Yggdrasil API at `https://authserver.ely.by/auth`: authenticate, refresh, validate, invalidate, signout. 2FA via `password:token` with a UI hint. Tokens in the OS keychain, never in files or logs. `authlib-injector.jar` downloaded once, cached, and passed as `-javaagent:<path>/authlib-injector.jar=https://authserver.ely.by/api/authlib-injector`. Show the Ely.by head/skin in the account UI, refresh tokens silently at launch, and if refresh fails because the network is down still let the user launch. Account switcher: "Add Ely.by account" and "Remove account".
+3. Low-end PC tuning (4 GB RAM): "Low performance mode" setting ON by default (no animations/blur/shadows); max heap = min(2 GB, 50% of RAM); `-Xms` about 512 MB; download concurrency 4; SerialGC if heap < 2 GB else G1GC (decided at launch, never ZGC, skip if user args already set a GC); release profile opt-level "s", lto "thin", codegen-units 1, panic "abort", strip true.
+4. Rename to MyLauncher (app name, identifier `org.mylauncher.MyLauncher`, window title, installer name). Keep GPL-3.0 and credit Polyfrost/OneLauncher in the README.
+5. A unit test for parsing an Ely.by authenticate response.
+
+## 2. Rules (do not break these)
+
+- Make small, targeted edits. Never restore or overwrite whole files or crates from the original repo.
+- Never run `git pull`, merge or rebase. No merge conflict markers anywhere.
+- No database changes: no new columns, no migrations, no new fields on DB row structs. New settings go in the launcher settings file (`LauncherSettings`).
+- When you add or change a field, enum variant or function, search the WHOLE workspace and update every use site in the same step.
+- After editing a file, re-read it: braces match, no value used after being moved (use `.clone()`), no leftover callers of deleted code.
+- Work order: Microsoft removal -> Ely.by -> low-end tuning -> branding -> final leftover search.
+- Commit after each step with `git add -A` and `git commit`, then STOP and wait for the user to say "continue".
+- Keep this HANDOFF.md updated after every step and commit it with the code.
+
+## 3. What is done
+
+- Step 0: read the repo, mapped all Microsoft/Sentry/Discord touchpoints, wrote this file, `git init` + baseline commit.
+
+## 4. What is in progress
+
+- Nothing. Step 1 has not started.
+
+## 5. Key architecture
+
+- `packages/oneclient_auth` owns accounts. `AuthService` (`src/service.rs`) wraps `CredentialsStore` (`src/store.rs`) which persists to `auth.json` via `oneclient_common::paths::auth_file()`. MSA protocol lives in `src/msa.rs`; Xbox error UX in `src/diagnostics.rs`; offline accounts in `src/offline.rs`; account model in `src/data.rs`.
+- `LauncherState` (`oneclient_core/src/state.rs`) holds `auth: Arc<AuthService>` and `discord: DiscordRpc`. `oneclient_core/src/dev.rs` builds the same struct literal and must be updated whenever fields change.
+- UI: Freya (Rust) components under `oneclient_app/src`. Auth queries/mutations in `hooks/queries/auth.rs`; account UI in `components/account_switcher.rs`, `components/microsoft_login.rs`, `view/app/settings/accounts.rs`, `view/onboarding/account.rs`.
+- Launch: `oneclient_core/src/game/launch.rs` -> `oneclient_mc/src/arguments.rs::java_arguments()`. JVM tuning is `performance_flags()` in the latter. Account access token is substituted into `${accessToken}` / `${auth_access_token}` / `${auth_session}`.
+- Settings: `LauncherSettings` in `oneclient_core/src/settings/launcher.rs` (serde JSON, `#[serde(default)]`). `settings/store.rs` loads/saves with per-field salvage; `settings/mod.rs::net_config()` pushes settings into `NetConfig`.
+- HTTP: `oneclient_net/src/service.rs` has the real in-flight limit (`MAX_INFLIGHT_REQUESTS = 64`). `LauncherSettings::max_concurrent_requests` (default 25) is currently DEAD except in tests - wire it through if you use it.
+- Branding metadata: `packages/oneclient_app/Cargo.toml` `[package.metadata.packager]` (`product-name`, `identifier`, `long-description`, formats) and the NSIS preinstall section; `packages/oneclient_app/build.rs` (Windows version resource); `packages/oneclient_app/src/constants.rs` (`WINDOW_TITLE`, `WINDOW_APP_ID`, updater URLs); `oneclient_common/src/constants.rs` (`LAUNCHER_LABEL`); `distribution/` (flatpak, aur, copr, nix, linux desktop template).
+
+## 6. Microsoft-auth touchpoint inventory
+
+### 6a. Delete outright
+- `packages/oneclient_auth/src/msa.rs` (851 lines, all Microsoft/Xbox/Minecraft endpoints).
+- `packages/oneclient_auth/src/diagnostics.rs` (349 lines, Xbox error guidance + samples).
+- `packages/oneclient_auth/src/offline.rs` (offline account / offline UUID / username validation).
+- `packages/oneclient_auth/tests/offline.rs` (replace with the Ely.by parse test).
+- `packages/oneclient_core/examples/auth_msa.rs`.
+- `packages/oneclient_app/src/components/microsoft_login.rs` (DELETE the file; MS-JDK `microsoft_java.rs`/`microsoft_java_prompt.rs` are UNRELATED - keep them).
+- `packages/oneclient_discord/` (whole crate: RPC only). Discord invite links/icons stay.
+- `packages/oneclient_core/src/reporting.rs` (Sentry).
+
+### 6b. Auth crate edits
+- `packages/oneclient_auth/src/lib.rs`: module decls + re-exports (`AccountKind`, `BrowserLogin`, `DeviceCodeLogin`, `MicrosoftLoginSession`, `offline_*`, `AuthErrorGuidance`, `preview_samples`, `diagnose_auth_error`, `MICROSOFT_LOGIN_PROGRESS`).
+- `packages/oneclient_auth/src/data.rs`: `AccountKind`, `MicrosoftLoginSession`, `BrowserLogin`, `DeviceCodeLogin`, `MinecraftAccount` + `is_microsoft`/`is_offline`/`needs_sign_in`.
+- `packages/oneclient_auth/src/service.rs`: `MICROSOFT_LOGIN_PROGRESS`, `PendingLogin`, `begin/finish/cancel_microsoft_login`, `add_offline_account`, `renew_token` (MSA refresh), `has_microsoft_account`, `mark_signed_out`, `corrupt_refresh_token` + MSA tests.
+- `packages/oneclient_auth/src/store.rs`: `has_microsoft_account`, `add_offline_account`, `insert_offline_account`, `mark_signed_out`, `corrupt_refresh_token`, `is_transient_auth_error`, `default_account` offline gate.
+- `packages/oneclient_auth/src/error.rs`: `MinecraftAuthError`, `MinecraftAuthStep`, `friendly_xbox_error`, `OfflineRequiresMicrosoft`, `InvalidOfflineUsername`, `LoginCancelled` (+ keep/adapt `SessionExpired`).
+- `packages/oneclient_auth/Cargo.toml`: description says "Microsoft/Xbox/Minecraft authentication"; `md-5` only exists for offline UUIDs.
+
+### 6c. App (oneclient_app) edits
+- `src/components/mod.rs` (lines ~41,121,122).
+- `src/components/account_switcher.rs`, `src/components/lobby/mod.rs` (~342,356,359,416,525-532), `src/components/control_center.rs` (~120,123,268-308), `src/components/navbar/app_navbar.rs` (~329), `src/components/status_bar.rs` (~121).
+- `src/view/onboarding/account.rs`, `src/view/app/settings/accounts.rs` (~94,147,420-639), `src/view/app/debug.rs` (~1237-1304), `src/view/app/wardrobe/page.rs` (~888).
+- `src/hooks/queries/auth.rs` (all MS mutations + `accounts_have_microsoft`), `src/hooks/queries/mod.rs` (~52-54), `src/hooks/mod.rs` (~84-89), `src/hooks/queries/wardrobe.rs` (~174-196,1165-1478 access-token use), `src/hooks/chat.rs` (~1753), `src/hooks/actions.rs` (~238-306,2947-2967).
+- `src/events.rs` (~212 MICROSOFT_LOGIN_PROGRESS), `src/notifications.rs` (~768).
+- Sentry: `src/main.rs` (~240 `reporting::init`), `src/view/app/settings/launcher.rs` (`crash_reporting` toggle + strings), `src/view/onboarding/summary/mod.rs` (`SentryExclusion` usage).
+- Discord RPC: `src/view/app/settings/launcher.rs` toggle/strings, `src/hooks/actions.rs` (~238-306 `state.discord.set_enabled`), `src/components/control_center.rs` toggle (~268-308).
+
+### 6d. Core (oneclient_core) edits
+- `src/error.rs`: `AuthError(#[from] oneclient_auth::AuthError)` (~48), `auth_guidance()` (~89-103), `SentryExclusion` trait + impls (~137-202) and the test at ~241.
+- `src/state.rs`: `auth` field, `discord` field/spawn/shutdown (lines ~15,33,41,84-91,106,219).
+- `src/game/launch.rs` (~29,503 access_token, 625,830 discord presence), `src/game/reattach.rs` (~19,177).
+- `src/sync/mod.rs` (~13,135 `AccountKind::Microsoft` filter), `src/sharing/mod.rs` (~6), `src/sharing/http.rs` (~6,208,220).
+- `src/logger.rs` (sentry-tracing layer ~87-101,201-246; target filter "oneclient_discord" ~24), `src/lib.rs` (~44,100 exports), `src/dev.rs` (~295).
+- `src/clusters/prepare.rs` (~98 `sentry = false` field), `src/game/diagnosis.rs` (heap text only - not auth).
+- `examples/launch_game.rs` (~22 `add_offline_account`).
+
+### 6e. Common / net / mc
+- `oneclient_common/src/constants.rs`: `MICROSOFT_CLIENT_ID`, `MINECRAFT_SCOPES`, `SENTRY_DSN` (+ `ONECLIENT_SENTRY_DSN`), `DISCORD_CLIENT_ID`, `LAUNCHER_LABEL`.
+- `oneclient_common/src/consent.rs`: gated `sentry.io` domain + tests (~4,65,82).
+- `oneclient_common/src/paths.rs`: `auth_file()` stays (metadata only; tokens move to keychain in Step 2).
+- `oneclient_mc/src/arguments.rs`: access-token substitution (~198-404) and `performance_flags` (~88-151); `oneclient_mc/src/profile.rs` uses access_token HTTP calls; `oneclient_mc/src/error.rs` (~76 Sentry comment).
+
+### 6f. Other consumers
+- `packages/oneclient_polyplus/src/session.rs` (~391-495 `is_microsoft`/`AccountKind`, `access_token` JSON), `src/lib.rs` (~145), `src/instances.rs` (~106), `src/api.rs` (~281), `party.rs`, `rest.rs`.
+- Workspace `Cargo.toml`: `sentry`, `sentry-tracing`, `discord-rich-presence`, and the `oneclient_discord` dependency entry.
+
+## 7. Step-by-step plan
+
+### Step 1 - Microsoft removal (+ Sentry + Discord RPC)
+1. Delete 6a files. Remove dead modules from `oneclient_auth/src/lib.rs` and `oneclient_app/src/components/mod.rs`.
+2. Reshape `data.rs`: delete `AccountKind`, `MicrosoftLoginSession`, `BrowserLogin`, `DeviceCodeLogin`; keep one account type. Keep `id`, `username`, `access_token`, `refresh_token`, `expires`, `signed_out` for now (tokens become keychain-only in Step 2). Remove `is_microsoft`/`is_offline`; `needs_sign_in()` becomes `signed_out`.
+3. `service.rs`: drop MS login state + `renew_token`/MSA refresh. Keep `list/get/default/set_default/remove` and keep `account_for_launch`, `default_account_for_launch`, `refresh_account`, `refresh_all_accounts`, `check_expired_sessions` compiling - for Step 1 they return the stored account (no network); Step 2 gives them the Ely.by refresh.
+4. `store.rs`: remove `has_microsoft_account`, offline insert, `corrupt_refresh_token`; keep `mark_signed_out`/`remove_account`; retire the "Microsoft" wording in logs.
+5. `error.rs` (auth + core): remove Xbox/MSA variants, `OfflineRequiresMicrosoft`, `InvalidOfflineUsername`, `LoginCancelled`, `auth_guidance`, `diagnose_auth_error`; rename `SentryExclusion` -> a neutral `ExpectedError` (update `view/onboarding/summary/mod.rs`) and the error test.
+6. Sentry: remove `sentry`/`sentry-tracing` from workspace + `oneclient_core` deps, delete `reporting.rs`, drop its `lib.rs` re-export, remove the sentry layer from `logger.rs`, remove `reporting::init` from `main.rs`, remove `SENTRY_DSN`, `crash_reporting` setting + UI toggle + i18n keys, `sentry.io` consent gating + tests, and the `sentry = false` tracing fields.
+7. Discord RPC: remove workspace dep + `oneclient_discord` member, delete the crate, drop `discord` from `LauncherState`/`lib.rs`/`dev.rs`, remove presence calls in `launch.rs`/`reattach.rs`, remove `discord_enabled` setting + UI toggles + i18n keys, remove the logger target filter. KEEP `DISCORD_URL`, the crash-dialog Discord card and the Discord icon/badges (support links, not RPC).
+8. App UI: remove MS login component/hooks/mutations; replace `accounts_have_microsoft` with a signed-in check; make account switcher/list/add flows reference Ely.by (button can be a documented placeholder until Step 2); remove the offline-account UI and `kind_label` Microsoft/Offline strings; update `lobby`, `navbar`, `status_bar`, `debug`, `wardrobe` guards.
+9. Update `oneclient_polyplus`, `oneclient_core::sync`, `oneclient_core::sharing` filters from `AccountKind::Microsoft && !signed_out` to `!signed_out`.
+10. Update `oneclient_core/examples/*`. Re-read every touched file. `git add -A && git commit`. Update HANDOFF. STOP.
+
+### Step 2 - Ely.by
+1. Add `keyring = { version = "=3.6.3", features = ["windows-native"] }` to `packages/oneclient_auth/Cargo.toml` (cached locally). Run `cargo metadata --format-version 1 > NUL` (or `cargo generate-lockfile`) in the project root to add it to `Cargo.lock`. Non-Windows builds fall back to keyring's in-memory mock (target is Windows x64). Never log tokens.
+2. New `oneclient_auth/src/ely.rs`: base `https://authserver.ely.by/auth`; `authenticate`, `refresh`, `validate`, `invalidate`, `signout`; `Content-Type: application/json`; 2FA by sending `username` = email and `password` = `"password:token"`. Response structs (`accessToken`, `clientToken`, `selectedProfile` with `id`/`name`, `availableProfiles`) and a pure `parse_authenticate_response(&str)` producing an account - this satisfies task item 5 (unit test in the module or `tests/ely.rs`).
+3. New `oneclient_auth/src/keychain.rs`: service `org.mylauncher.MyLauncher`, user = account UUID; store access + refresh token in the OS keychain. Mark `MinecraftAccount.access_token`/`refresh_token` `#[serde(skip, default)]` so `auth.json` can never contain them; load them from the keychain in `AuthService::load` and write on login/refresh/remove.
+4. AuthService: `add_ely_account(username, password)`, `refresh_account`/`refresh_all_accounts`/`check_expired_sessions` via Ely.by refresh; `account_for_launch` refreshes silently and, on a connect/timeout error, returns the stored account so the launch still works (mark `signed_out` only on a real rejected refresh).
+5. authlib-injector: download `authlib-injector.jar` from its GitHub releases once into the launcher data dir, cache it, verify it exists, and pass `-javaagent:<abs path>=https://authserver.ely.by/api/authlib-injector` when building JVM args (`oneclient_mc/src/arguments.rs` / `oneclient_core/src/game/launch.rs`).
+6. UI: "Add Ely.by account" dialog (username/email + password, hint that 2FA is `password:token`), "Remove account", account switcher wired to it, Ely.by head/skin in the account card (skinsystem `https://skinsystem.ely.by/skin/<uuid>.png` or the `/textures/<uuid>` JSON; replace Mojang skin fetches in `hooks/queries/skin.rs` / wardrobe where needed).
+7. Update `constants.rs` (remove MS constants, add Ely.by URLs), `oneclient_mc/src/profile.rs` where it used Mojang session auth.
+8. Re-read touched files. `git add -A && git commit`. Update HANDOFF. STOP.
+
+### Step 3 - Low-end tuning (4 GB RAM)
+1. `LauncherSettings`: add `low_performance_mode: bool` default `true`. Keep `animations_enabled`; treat effects off as `!low_performance_mode && animations_enabled`.
+2. Heap: `oneclient_common/src/memory.rs` add a low-end max = `min(2048, total_ram_mb / 2)`; use it as the default global `mem_max` (or resolve it at launch when low mode is on and the user has not overridden `mem_max`).
+3. `oneclient_mc/src/arguments.rs::performance_flags`: `-Xms{min(512, mem_max)}M`; skip all GC flags when `is_collector_flag` matches a custom arg; otherwise `-XX:+UseSerialGC` when `mem_max < 2048`, else `-XX:+UseG1GC` (+ existing G1 tuning); NEVER ZGC (delete the ZGC branch, `ZGC_MIN_HEAP_MB`, `ZGC_RAM_PER_HEAP` and their tests, replace with Serial/G1 tests).
+4. Download concurrency: add an in-flight limit to `NetConfig` (`oneclient_net/src/config.rs`) and use it instead of `MAX_INFLIGHT_REQUESTS` in `oneclient_net/src/service.rs`; set it to 4 from `settings/mod.rs::net_config()` when low mode is on (and make `max_concurrent_requests` actually do something).
+5. UI: add the "Low performance mode" toggle (settings file only, no DB), and gate animations (`motion.rs`), `backdrop_blur`/`blur` and `shadow`/`backdrop_shadow` calls on the low-effects flag. ~22 app files call `.shadow(...)`/`.backdrop_blur(...)`; a small global helper toggled from settings (pattern: `theme::colors::apply`) plus a `use_low_performance()` hook keeps this targeted.
+6. Workspace `Cargo.toml` `[profile.release]`: `opt-level = "s"`, `lto = "thin"`, keep `codegen-units = 1`, `panic = "abort"`, `strip = true`. Check `release-profiling`/`release-fastprofiling` still inherit sanely.
+7. Commit + HANDOFF + STOP.
+
+### Step 4 - Branding (MyLauncher)
+1. `packages/oneclient_app/Cargo.toml`: `product-name = "MyLauncher"`, `identifier = "org.mylauncher.MyLauncher"`, update `long-description`; NSIS text/label updates as needed; the binary stays `oneclient_app` (packager `binaries` + CI reference it).
+2. `packages/oneclient_app/build.rs`: `ProductName`/`FileDescription` = "MyLauncher"; keep `OriginalFilename`/`InternalName` matching the real binary name (or update CI in lockstep).
+3. `packages/oneclient_app/src/constants.rs`: `WINDOW_TITLE = "MyLauncher"`; `WINDOW_APP_ID` to the new identifier; updater/RELEASES URLs — decide (leave pointing at the original releases unless the user says otherwise).
+4. `oneclient_common/src/constants.rs::LAUNCHER_LABEL` -> "MyLauncher v..."; `oneclient_app/Cargo.toml` description; other crate descriptions that say OneClient.
+5. Distribution: `distribution/flatpak/org.polyfrost.OneClient.*` -> `org.mylauncher.MyLauncher.*` (+ app id inside), `distribution/linux/org.polyfrost.oneclient.template`, AUR/copr/nix package names and windows `bundle-crt.py` if it hardcodes the name.
+6. README: rename to MyLauncher, KEEP GPL-3.0 and an explicit credit/link to Polyfrost/OneLauncher. Do not remove `LICENSE`/`ATTRIBUTION.md`.
+7. Commit + HANDOFF + STOP.
+
+### Step 5 - Final leftover search
+- grep the workspace for: `Microsoft|Xbox|msa|MSA|AccountKind|offline_account|OfflineRequiresMicrosoft|sentry|Sentry|crazy`, `discord_enabled|DiscordRpc|oneclient_discord`, `OneClient|org.polyfrost`, and merge markers `<<<<<<<|=======|>>>>>>>`.
+- Fix leftover unused imports, non-exhaustive `match` arms, callers of deleted functions, and any token still written to `auth.json` or logged.
+- Confirm `keys`/`secrets` never appear in tracing fields (search `tracing::` near token usage and any `#[derive(Debug)]` holding a token).
+
+## 8. Design decisions already made
+
+- Keychain: use the `keyring` 3.6.3 crate with the `windows-native` feature (Windows Credential Manager = OS keychain). Non-Windows targets fall back to keyring's in-memory mock; target is Windows x64 so that is acceptable and must be documented in code comments.
+- `auth.json` keeps account metadata only. Token fields become `#[serde(skip, default)]` so serialization can never leak them; keychain is the source of truth. Logs must never include tokens (only usernames/ids as today).
+- `AccountKind` is deleted entirely (Ely.by is the only type). Guards become `signed_out` checks.
+- `MinecraftAccount` remains the single account shape; no DB rows change.
+- Low-performance GC rule replaces the ZGC/G1 logic globally (not just in low mode): never ZGC; SerialGC if heap < 2 GB, else G1GC; skipped entirely if the user already passed a GC flag.
+- Download concurrency is plumbed through `NetConfig` rather than a hardcoded const so low mode can use 4.
+
+## 9. Gotchas
+
+- The clone is nested one level under the session cwd; always run cargo/git from `C:\Users\sankeerth\Downloads\OneLauncher-main\OneLauncher-main`.
+- No compiler: every change must be justified by searching all use sites. `oneclient_core/src/dev.rs` constructs `LauncherState` literally, so any field add/remove breaks it.
+- `oneclient_auth/tests/offline.rs` and `oneclient_core/examples/auth_msa.rs` reference deleted APIs; delete or rewrite them in Step 1.
+- `SentryExclusion` is not only a Sentry concern: `view/onboarding/summary/mod.rs` uses `is_sentry_excluded()` for expected IO/DB failures. Rename it, do not just delete it.
+- `DISCORD_URL`/Discord icon/crash-dialog card are support links, not RPC. Only the rich-presence integration is removed.
+- `microsoft_java.rs`, `microsoft_java_prompt.rs`, `oneclient_java/src/vendors/microsoft.rs` are the Microsoft-built OpenJDK vendor. UNRELATED to Microsoft login - keep.
+- `max_concurrent_requests` is currently unused outside tests; the real limit is `MAX_INFLIGHT_REQUESTS = 64` in `oneclient_net/src/service.rs`.
+- Deleting `oneclient_discord` requires removing it from workspace `[workspace.dependencies]` AND `members` (members is `packages/*`, so just delete the dir) AND from `oneclient_core/Cargo.toml`.
+- `Cargo.lock` has no `keyring` entry. Update the lock with cargo (network works) in Step 2. CI does not use `--locked`.
+- Non-Windows keyring mock is non-persistent; if a future step needs Linux/macOS persistence, add `linux-native-sync-persistent`/`apple-native` features.
+- Respect GPL-3.0 throughout; the README rename must keep the Polyfrost/OneLauncher credit.
+
+---
+
+## 10. Step 1 checklist (copy/paste when starting)
+
+- [ ] Delete: auth/msa.rs, auth/diagnostics.rs, auth/offline.rs, auth/tests/offline.rs, core/examples/auth_msa.rs, app/components/microsoft_login.rs, core/reporting.rs, oneclient_discord/.
+- [ ] auth/src/lib.rs, data.rs, service.rs, store.rs, error.rs, Cargo.toml.
+- [ ] core/src/error.rs, state.rs, game/launch.rs, game/reattach.rs, sync/mod.rs, sharing/mod.rs, sharing/http.rs, logger.rs, lib.rs, dev.rs, clusters/prepare.rs, examples/launch_game.rs.
+- [ ] common/src/constants.rs, consent.rs.
+- [ ] app: components/mod.rs, account_switcher.rs, lobby/mod.rs, control_center.rs, navbar/app_navbar.rs, status_bar.rs, view/onboarding/account.rs, view/app/settings/accounts.rs, view/app/debug.rs, view/app/wardrobe/page.rs, view/app/settings/launcher.rs, view/onboarding/summary/mod.rs, hooks/queries/auth.rs, hooks/queries/mod.rs, hooks/queries/wardrobe.rs, hooks/mod.rs, hooks/chat.rs, hooks/actions.rs, events.rs, notifications.rs, main.rs.
+- [ ] polyplus: session.rs, lib.rs, instances.rs, api.rs.
+- [ ] workspace Cargo.toml (sentry, sentry-tracing, discord-rich-presence, oneclient_discord).
+- [ ] Re-read each file; grep for deleted symbols; `git add -A && git commit`; update HANDOFF; STOP.
