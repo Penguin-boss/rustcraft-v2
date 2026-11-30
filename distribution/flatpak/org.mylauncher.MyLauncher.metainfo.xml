@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>org.polyfrost.OneClient</id>
-  <name>OneClient</name>
-  <summary>Next-generation open source Minecraft launcher</summary>
+  <id>org.mylauncher.MyLauncher</id>
+  <name>MyLauncher</name>
+  <summary>Low-end-friendly open source Minecraft launcher with Ely.by sign-in</summary>
   <developer id="org.polyfrost">
     <name>Polyfrost Inc.</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
   <description>
-    <p>OneClient is a next-generation open source Minecraft launcher by Polyfrost.</p>
+    <p>MyLauncher is a fork of Polyfrost's OneLauncher with Ely.by sign-in and a low-performance mode for 4 GB machines.</p>
   </description>
-  <launchable type="desktop-id">org.polyfrost.OneClient.desktop</launchable>
+  <launchable type="desktop-id">org.mylauncher.MyLauncher.desktop</launchable>
   <url type="homepage">https://polyfrost.org/projects/oneclient</url>
   <url type="bugtracker">https://github.com/Polyfrost/OneLauncher/issues</url>
   <url type="vcs-browser">https://github.com/Polyfrost/OneLauncher</url>

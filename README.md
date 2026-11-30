@@ -2,17 +2,20 @@
 
 <img src=".github/media/RepoBanner.png" alt="Repository Banner" />
 
-# OneClient  |  OneLauncher
-The monorepo containing the code for OneLauncher, OneClient, and their core backend.
+# MyLauncher
 
-OneClient is a Minecraft client featuring fully 100% open-source components, offering many packaged and pre-configured mods in one click.
+MyLauncher is a low-end-friendly fork of [Polyfrost's OneLauncher](https://github.com/Polyfrost/OneLauncher). It keeps the original launcher's fully open-source components and one-click modpack setup, and adds:
+
+- **Ely.by sign-in only** - no Microsoft account, with tokens kept in the OS keychain.
+- **Low-performance mode** on by default - no animations, blur or shadows, a small Java heap, SerialGC on 4 GB machines and fewer parallel downloads.
+
+It is licensed under GPL-3.0-only, the same license as the original.
 
 </div>
 
 ## Installing
 
-You can install the latest release of OneClient from our website: [https://polyfrost.org/projects/oneclient](https://polyfrost.org/projects/oneclient)
-as well as our [GitHub releases](https://github.com/Polyfrost/OneLauncher/releases/latest).
+MyLauncher is built from this repository with the same packaging pipeline as the original. The upstream OneLauncher releases remain available from Polyfrost at [polyfrost.org/projects/oneclient](https://polyfrost.org/projects/oneclient) and on the [original GitHub releases](https://github.com/Polyfrost/OneLauncher/releases/latest).
 
 | Windows (x86_64 & ARM64) | macOS (Intel & Apple Silicon) | Linux (x86_64)                                          |
 |--------------------------|-------------------------------|---------------------------------------------------------|
@@ -99,9 +102,13 @@ The workspace shares a single version, defined in the root [`Cargo.toml`](./Carg
 
 Versions and release notes come from [Knope](https://knope.tech) change files in [`.changeset/`](./.changeset).
 Add one per user-facing change with `knope document-change` (installed via `cargo install knope`). The
-`OneClient Release Build` workflow consumes them, bumps the version, writes [`CHANGELOG.md`](./CHANGELOG.md),
+release workflow consumes them, bumps the version, writes [`CHANGELOG.md`](./CHANGELOG.md),
 and uses the new entry as the GitHub release body, which is what the launcher's changelog page shows.
 
+
+## License and credit
+
+MyLauncher is licensed under **GPL-3.0-only**. It is a fork of [OneLauncher](https://github.com/Polyfrost/OneLauncher) by Polyfrost; all credit for the original launcher, its components and its assets goes to Polyfrost and the OneLauncher contributors. See [`ATTRIBUTION.md`](./ATTRIBUTION.md) for the upstream attribution.
 
 ## Code signing
 

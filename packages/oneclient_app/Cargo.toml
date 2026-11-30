@@ -1,6 +1,6 @@
 [package]
 name = "oneclient_app"
-description = "OneClient Freya App"
+description = "MyLauncher Freya App"
 version = { workspace = true }
 license = { workspace = true }
 edition = { workspace = true }
@@ -98,13 +98,13 @@ windows = { version = "=0.62.2", features = [
 winresource = "=0.1.31"
 
 [package.metadata.packager]
-product-name = "OneClient"
-identifier = "org.polyfrost.OneClient"
+product-name = "MyLauncher"
+identifier = "org.mylauncher.MyLauncher"
 category = "Game"
 publisher = "Polyfrost Inc."
 copyright = "© 2026 Polyfrost Inc."
 homepage = "https://polyfrost.org/projects/oneclient"
-long-description = "Next-generation open source Minecraft launcher"
+long-description = "Low-end-friendly open source Minecraft launcher with Ely.by sign-in"
 formats = ["nsis", "app", "dmg", "deb", "appimage"]
 binaries = [{ path = "oneclient_app", main = true }]
 icons = [
@@ -138,7 +138,7 @@ timestamp-url = "https://timestamp.digicert.com"
 
 [package.metadata.packager.nsis]
 preinstall-section = """
-Section "-OneClientWaitForExit"
+Section "-MyLauncherWaitForExit"
   ; The updater starts this installer unattended and then quits. The packager's own
   ; running-app check kills and sleeps a fixed 500 ms without confirming the exit, so
   ; give the launcher up to 10 s to close by itself first. Interactive installs skip
@@ -146,19 +146,19 @@ Section "-OneClientWaitForExit"
   ${If} $PassiveMode = 1
   ${OrIf} ${Silent}
     StrCpy $R1 0
-    oneclient_wait:
+    mylauncher_wait:
       nsis_tauri_utils::FindProcess "${MAINBINARYNAME}.exe"
       Pop $R0
       ${If} $R0 = 0
       ${AndIf} $R1 < 40
         IntOp $R1 $R1 + 1
         Sleep 250
-        Goto oneclient_wait
+        Goto mylauncher_wait
       ${EndIf}
   ${EndIf}
 SectionEnd
 
-Section "-OneClientTauriMigration"
+Section "-MyLauncherTauriMigration"
   ; Stale Tauri root start-menu shortcut (this build only writes the sub-folder one).
   Delete "$SMPROGRAMS\\${PRODUCTNAME}.lnk"
   ; Old Tauri main binary (renamed OneClient.exe -> oneclient_app.exe). Locked while
@@ -179,7 +179,7 @@ Section "-VCRedist"
   ${EndIf}
 
   ${If} $PassiveMode != 1
-    MessageBox MB_OK|MB_ICONEXCLAMATION "This build of OneClient needs the Microsoft Visual C++ Redistributable (x64) 14.40 or newer. Install it from https://aka.ms/vs/17/release/vc_redist.x64.exe, then run this installer again."
+    MessageBox MB_OK|MB_ICONEXCLAMATION "This build of MyLauncher needs the Microsoft Visual C++ Redistributable (x64) 14.40 or newer. Install it from https://aka.ms/vs/17/release/vc_redist.x64.exe, then run this installer again."
   ${EndIf}
 
   vcredist_done:
@@ -188,7 +188,7 @@ SectionEnd
 """
 
 [package.metadata.packager.deb]
-desktop-template = "distribution/linux/org.polyfrost.oneclient.template"
+desktop-template = "distribution/linux/org.mylauncher.MyLauncher.template"
 
 [package.metadata.packager.appimage]
 # desktop entry generated from the deb template above via the linux config
