@@ -27,7 +27,7 @@ pub trait LowPerformanceExt: Sized {
     fn low_perf_blur(self, radius: f32) -> Self;
 }
 
-impl<T: ElementExt> LowPerformanceExt for T {
+impl LowPerformanceExt for Rect {
     fn low_perf_shadow(mut self, shadow: impl Into<Shadow>) -> Self {
         if !low_performance() {
             self = self.shadow(shadow);
