@@ -13,7 +13,7 @@
 - Default build target here is Windows x64 (`oneclient_app` is a Freya desktop UI, not Tauri, despite the old packager NSIS text).
 - We CANNOT compile locally (no MSVC linker). `cargo` 1.99.1 and network DO work; `cargo metadata` / `cargo generate-lockfile` are usable to update `Cargo.lock`. Do not assume a successful `cargo check`.
 - Remote: `https://github.com/Penguin-boss/rustcraft-v2.git`. All five steps are pushed there on `main`.
-- CI is a single workflow, `.github/workflows/windows-x64.yml`: it builds `oneclient_app.exe` for `x86_64-pc-windows-msvc` with `cargo build --release --locked` and uploads it as the `MyLauncher-windows-x64` artifact (copied to `MyLauncher.exe`). Every upstream release/publish workflow was removed.
+- CI is a single workflow, `.github/workflows/windows-x64.yml`: it builds `oneclient_app.exe` for `x86_64-pc-windows-msvc` with `cargo build --release --locked` and uploads it as the `MyLauncher-windows-x64` artifact (copied to `MyLauncher.exe`). Every upstream release/publish workflow was removed. CI is green: run `46341356748` on `2993f09` built the 25.6 MB `MyLauncher-windows-x64` artifact (Actions -> Windows x64 -> Artifacts).
 - The local cargo registry cache already contains `keyring-3.6.3` (and `windows-0.62.2`).
 
 ## 1. Goal
@@ -49,7 +49,7 @@ Turn OneLauncher into **MyLauncher** with:
 ## 4. What is in progress / follow-ups
 
 - Nothing is half-edited. All five steps are committed and the tree resolves with `cargo metadata`.
-- CI is the first compile. The only workflow now builds the raw Windows x64 executable; there is no installer, signing or release automation. The AUR/COPR/Nix files still reference upstream `OneClient_...` artifacts if those channels are revived later.
+- CI has been validated end to end: run `46341356748` built and uploaded the artifact. The only workflow now builds the raw Windows x64 executable; there is no installer, signing or release automation. The AUR/COPR/Nix files still reference upstream `OneClient_...` artifacts if those channels are revived later.
 - Poly+ session join still targets `sessionserver.mojang.com`, and wardrobe skin/cape upload still targets `api.minecraftservices.com`; with Ely.by tokens those social/cosmetic actions need Ely.by-side equivalents.
 - Non-Windows keychain is the keyring crate's in-memory mock; add `linux-native-sync-persistent`/`apple-native` if Linux/macOS token persistence is required.
 
