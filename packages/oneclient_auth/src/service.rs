@@ -333,7 +333,11 @@ impl AuthService {
             // for a sign-in.
             Err(AuthError::SessionExpired { username }) => {
                 tracing::info!(%username, "launching signed-out account without a token");
-                self.account_snapshot(id).await
+                let mut account = self.account_snapshot(id).await?;
+                // The keychain may still hold the rejected token for a later
+                // retry, but a signed-out launch must not hand it to the game.
+                account.access_token.clear();
+                Ok(account)
             }
             Err(err) => Err(err),
         }
@@ -395,6 +399,31 @@ mod tests {
         assert_eq!(launched.id, id);
         assert!(launched.needs_sign_in());
         assert!(launched.access_token.is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_signed_out_account_never_launches_with_a_stale_token() {
+        let (events, _rx) = EventBus::channel();
+        let service = service(events);
+        let mut account = account("ElyUser", true);
+        account.access_token = "stale-token".to_string();
+        let id = account.id;
+        {
+            let mut store = service.store.lock().await;
+            store.users.insert(id, account);
+            store.default_user = Some(id);
+        }
+
+        let launched = service
+            .default_account_for_launch()
+            .await
+            .expect("signed-out launch")
+            .expect("the only account is the default");
+        assert!(launched.needs_sign_in());
+        assert!(
+            launched.access_token.is_empty(),
+            "a rejected token must not be handed to the game"
+        );
     }
 
     #[test]

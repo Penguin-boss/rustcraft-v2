@@ -187,6 +187,7 @@ Turn OneLauncher into **MyLauncher** with:
 - The updater endpoint still points at Polyfrost/OneLauncher releases; MyLauncher has no release feed of its own yet.
 - Release/publish workflows still reference `OneClient_...` artifacts and the `oneclient-<version>` tag. Update them before shipping installers.
 - Poly+ party/chat login (`oneclient_polyplus/src/session.rs`) joins through Mojang's session server, so it will not authenticate with an Ely.by token until an Ely.by join path exists.
+- A signed-out account is hydrated from the keychain but its access token is cleared again before launch, so the game never receives a token the server already rejected.
 - Low-performance mode clamps an explicit profile `mem_max` down to `low_end_mem_max()`; this is intentional (it is a mode, not just a default). Users who need more can turn the mode off.
 - `effects::low_performance()` is a process-wide atomic set in `OneClientApp::render` (and once in `main`), so a toggle applies on the next frame without threading state through every component.
 - Wardrobe skin/cape upload still calls Mojang profile endpoints (`oneclient_mc/src/profile.rs`); out of scope for this migration and will fail with Ely.by tokens. Reading the head/skin uses Ely.by's skin system.
