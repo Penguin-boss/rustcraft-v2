@@ -12,7 +12,8 @@
 - Rust workspace, `members = ["packages/*"]`, edition 2024, rust-version 1.97, version 2.13.1.
 - Default build target here is Windows x64 (`oneclient_app` is a Freya desktop UI, not Tauri, despite the old packager NSIS text).
 - We CANNOT compile locally (no MSVC linker). `cargo` 1.99.1 and network DO work; `cargo metadata` / `cargo generate-lockfile` are usable to update `Cargo.lock`. Do not assume a successful `cargo check`.
-- CI builds with `cargo build --release --bin oneclient_app` (no `--locked`), so a stale `Cargo.lock` does not fail CI, but keep it tidy.
+- Remote: `https://github.com/Penguin-boss/rustcraft-v2.git`. All five steps are pushed there on `main`.
+- CI is a single workflow, `.github/workflows/windows-x64.yml`: it builds `oneclient_app.exe` for `x86_64-pc-windows-msvc` with `cargo build --release --locked` and uploads it as the `MyLauncher-windows-x64` artifact (copied to `MyLauncher.exe`). Every upstream release/publish workflow was removed.
 - The local cargo registry cache already contains `keyring-3.6.3` (and `windows-0.62.2`).
 
 ## 1. Goal
@@ -48,7 +49,7 @@ Turn OneLauncher into **MyLauncher** with:
 ## 4. What is in progress / follow-ups
 
 - Nothing is half-edited. All five steps are committed and the tree resolves with `cargo metadata`.
-- CI is the first compile. Some release/publish workflows still assume upstream artifact names (`OneClient_<version>_...`, release tag `oneclient-<version>`, AUR/COPR/Nix upstream URLs). `cargo build --release --bin oneclient_app` is unaffected, but publishing MyLauncher installers needs those names updated.
+- CI is the first compile. The only workflow now builds the raw Windows x64 executable; there is no installer, signing or release automation. The AUR/COPR/Nix files still reference upstream `OneClient_...` artifacts if those channels are revived later.
 - Poly+ session join still targets `sessionserver.mojang.com`, and wardrobe skin/cape upload still targets `api.minecraftservices.com`; with Ely.by tokens those social/cosmetic actions need Ely.by-side equivalents.
 - Non-Windows keychain is the keyring crate's in-memory mock; add `linux-native-sync-persistent`/`apple-native` if Linux/macOS token persistence is required.
 
@@ -185,7 +186,7 @@ Turn OneLauncher into **MyLauncher** with:
 - The binary is still `oneclient_app` (CI, packager `binaries`, rpm assets and updater all reference it); only the display name changed. Renaming the binary would require touching every workflow and packaging path.
 - The data directory, `ClusterKind::OneClient`, export format and share-code names are unchanged to keep existing installs and the wire format working.
 - The updater endpoint still points at Polyfrost/OneLauncher releases; MyLauncher has no release feed of its own yet.
-- Release/publish workflows still reference `OneClient_...` artifacts and the `oneclient-<version>` tag. Update them before shipping installers.
+- The upstream release/publish workflows were deleted; only the Windows x64 build remains. Re-add installer/signing jobs if more than the raw exe is needed.
 - Poly+ party/chat login (`oneclient_polyplus/src/session.rs`) joins through Mojang's session server, so it will not authenticate with an Ely.by token until an Ely.by join path exists.
 - A signed-out account is hydrated from the keychain but its access token is cleared again before launch, so the game never receives a token the server already rejected.
 - Low-performance mode clamps an explicit profile `mem_max` down to `low_end_mem_max()`; this is intentional (it is a mode, not just a default). Users who need more can turn the mode off.
