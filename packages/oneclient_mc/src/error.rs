@@ -73,7 +73,7 @@ pub enum McError {
 }
 
 impl McError {
-    /// Environment fault rather than a launcher bug drives Sentry policy upstream
+    /// Environment fault rather than a launcher bug.
     #[must_use]
     pub fn is_transient(&self) -> bool {
         match self {

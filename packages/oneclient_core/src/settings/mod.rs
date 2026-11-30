@@ -34,3 +34,23 @@ pub fn net_config(settings: &LauncherSettings) -> oneclient_net::NetConfig {
         )
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn low_performance_mode_caps_downloads_at_four() {
+        let mut settings = LauncherSettings::default();
+        assert!(settings.low_performance_mode);
+        assert_eq!(
+            net_config(&settings).max_inflight_requests,
+            LOW_PERFORMANCE_CONCURRENCY
+        );
+        assert_eq!(net_config(&settings).max_inflight_requests, 4);
+
+        settings.low_performance_mode = false;
+        settings.max_concurrent_requests = 32;
+        assert_eq!(net_config(&settings).max_inflight_requests, 32);
+    }
+}

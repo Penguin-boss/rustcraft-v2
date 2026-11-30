@@ -1,8 +1,9 @@
 use freya::prelude::*;
+use freya::query::{MutationCapability, MutationStateData, UseMutation};
 
 use crate::components::{Button, Icon, IconType, OverlayPopup, TextInput};
 use crate::hooks::{
-    AddElyAccountKeys, mutation_error, mutation_is_running, mutation_ok, use_add_ely_account,
+    AddElyAccountKeys, mutation_is_running, mutation_ok, use_add_ely_account,
 };
 use crate::i18n::t;
 use crate::theme::{colors, rounded, text_size};
@@ -24,7 +25,7 @@ impl Component for ElyLoginDialog {
         let mut password = use_state(String::new);
 
         let pending = mutation_is_running(&add);
-        let error = mutation_error(&add).map(|err| err.to_string());
+        let error = mutation_message(&add);
         let finished = mutation_ok(&add).is_some();
 
         use_side_effect(move || {
@@ -149,6 +150,21 @@ impl Component for ElyLoginDialog {
                     ),
             )
             .into_element()
+    }
+}
+
+/// Like `mutation_error`, but stringifies the error immediately so the error
+/// type does not need to be `Clone` (`LauncherError` is not).
+fn mutation_message<M: MutationCapability>(mutation: &UseMutation<M>) -> Option<String>
+where
+    M::Err: std::fmt::Display,
+{
+    match &*mutation.read().state() {
+        MutationStateData::Settled { res: Err(err), .. } => Some(err.to_string()),
+        MutationStateData::Loading {
+            res: Some(Err(err)),
+        } => Some(err.to_string()),
+        _ => None,
     }
 }
 
