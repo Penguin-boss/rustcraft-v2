@@ -3,6 +3,7 @@ use oneclient_core::clusters::Cluster;
 
 use crate::components::cluster_menu::open_menu_at;
 use crate::components::{ART_PREVIEW_EDGE, ClusterContextMenu, ClusterMenuTarget, DynamicArt};
+use crate::effects::LowPerformanceExt;
 use crate::theme::{colors, rounded, text_size};
 use crate::ui::{border_all_color, last_played_label};
 use crate::utils::{GridSelection, ReleaseLine, line_art_key, line_title};
@@ -99,7 +100,7 @@ impl Component for InstanceRow {
         };
 
         let border_color = if selected || focused {
-            colors::brand()
+            colors::ember()
         } else if hovered {
             colors::component_border_hover()
         } else {
@@ -118,6 +119,9 @@ impl Component for InstanceRow {
             .corner_radius(rounded(12.))
             .background(background)
             .border(border_all_color(1., border_color).alignment(BorderAlignment::Inner))
+            .maybe(selected || focused, |el| {
+                el.low_perf_shadow(crate::effects::ember_glow())
+            })
             .a11y_id(a11y_id)
             .a11y_focusable(true)
             .a11y_role(AccessibilityRole::Button)

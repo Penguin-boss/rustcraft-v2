@@ -341,7 +341,7 @@ impl Component for PackageRow {
                 .layer(Layer::Relative(SELECTION_LAYER))
                 .corner_radius(rounded(radius))
                 .background(colors::brand().with_a(28))
-                .border(border_all_color(2., colors::brand()).alignment(BorderAlignment::Inner))
+                .border(border_all_color(2., colors::ember()).alignment(BorderAlignment::Inner))
                 .into_element()
         });
         let overlay = self.selecting.then(|| {

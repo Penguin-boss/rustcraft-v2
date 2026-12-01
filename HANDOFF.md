@@ -1,7 +1,7 @@
 # HANDOFF - Rustcraft (fork of Polyfrost/OneLauncher)
 
-> STATUS: Rustcraft rename (Step 1 of the rebrand) is done and committed. Step 2 (colour palette + look) is next.
-> NEXT ACTION: restyle the central theme, commit, update this file, show `git diff --stat`, then stop.
+> STATUS: Steps 1-2 done (rename, then black/rust palette). Step 3 (credit) is next.
+> NEXT ACTION: add the About/credit block and README credit, commit, update this file.
 > The tree cannot be compiled locally (no MSVC linker); GitHub Actions is the first real type-check.
 
 ## 0. Repo facts (read these first)
@@ -58,6 +58,15 @@ Turn OneLauncher into **MyLauncher** with:
 - **Icons**: new Rustcraft mark (black rounded square, rust hexagon ring, ember diamond, amber highlight) generated at 512/256/128/64/32/50 px plus a multi-size `icon.ico` and `icon.icns`; `assets/logo.svg`, `assets/icons/icon-logo.svg` and the Xcode composer mark replaced with the same shape in `currentColor`. `theme::wordmark` now composes the mark with the font-rendered word "RUSTCRAFT"; the splash uses it.
 - **CI**: `.github/workflows/windows-x64.yml` still builds `oneclient_app`, uploads `dist/Rustcraft.exe` as artifact `Rustcraft-windows-x64`.
 - **Workspace metadata**: `homepage`/`repository`/`documentation` point at `https://github.com/Penguin-boss/rustcraft-v2`; `authors` keep the Polyfrost attribution (GPL-3.0).
+
+### Step 2 - black + rust palette (DONE)
+- **Themes**: all four built-in JSON themes rewritten. Dark = `page #0A0A0B`, `page_elevated #121214`, `card #1A1A1D`, `component #1C1410` (rust-tinted panel), `border #2B221D`, `text #F2E8E1`, `text_secondary #A89A90`, `accent #B7471C`. Light is warm off-white (`#F6F0EA`/`#FFFCF9`) with the same copper accent. Names are now "Rust Dark"/"Rust Light"; theme ids are unchanged. No old blue/purple (`#2B4BFF`, `#7A64FF`, `#415EFF`...) remains anywhere.
+- **Palette API** (`theme/colors.rs`): added `RUST/COPPER/RUST_LIGHT/RUST_HIGHLIGHT/EMBER/AMBER/HOT_COPPER` consts plus `ember()`, `amber()`, `warning()`; `brand_hover()` now lifts copper to ember; `danger #F2543D`, `success #5FB760`; warm `ON_LIGHT_BG`/`ON_DARK_BG`; warm syntax `code_*` colours; `toast_action` muted.
+- **Primary button contrast**: `#F2E8E1` on `#B7471C` is 4.43:1 (just under AA) and `#0A0A0B` is 3.70:1, so the copper fill keeps pure **white** text (5.34:1) and the ember hover switches to near-black (6.95:1). Implemented with `colors::on_accent(background)` inside `Button`.
+- **Glow** (`effects.rs`): `ember_glow()` (ember 32% alpha, 16px blur) and `amber_glow()` (12px). Applied through `low_perf_shadow` so low-performance mode still turns them off: primary buttons, active navbar item, selected instance row, tab underline (flat ember), progress fill. Focused inputs get a flat 1px ember border.
+- **Ember accents**: buttons (all variants) focus border, toggle focus + on-state border, tab underline, navbar active border, selected version card / recents card / package selection / segmented control / filter menu / cluster picker borders.
+- **Radius**: `theme::rounded_px` clamps authored 6-20px corners into the 8-10px band; pills (>=100) and the pixel themes (`radius_scale = 0`) are untouched.
+- **Art**: the seven onboarding SVGs recoloured from blue/purple to the rust/ember family; chart slice colours, status-bar amber, dark scrims and gradients warmed to match.
 
 ### Polyfrost URLs kept on purpose (not changed)
 - Updater/RELEASES: `github.com/Polyfrost/OneLauncher/releases/latest` (+ `latest.json`, pubkey) - dead code now that the updater is disabled, kept for reference.

@@ -9,6 +9,34 @@ use super::{Theme, counterpart, resolve_theme};
 pub const MODRINTH_COLOR: Color = Color::from_rgb(27, 217, 106);
 pub const CURSEFORGE_COLOR: Color = Color::from_rgb(241, 100, 54);
 
+// Rustcraft accent ramp: rust is the secondary colour, ember the small bright
+// highlight used for borders, focus rings and (when low-performance mode is
+// off) a soft glow.
+pub const RUST: Color = Color::from_rgb(140, 59, 26);
+pub const COPPER: Color = Color::from_rgb(183, 71, 28);
+pub const RUST_LIGHT: Color = Color::from_rgb(210, 105, 30);
+pub const RUST_HIGHLIGHT: Color = Color::from_rgb(224, 123, 57);
+pub const EMBER: Color = Color::from_rgb(255, 107, 26);
+pub const AMBER: Color = Color::from_rgb(255, 169, 77);
+pub const HOT_COPPER: Color = Color::from_rgb(255, 140, 66);
+
+/// The bright accent used for active borders, focus rings and underlines.
+#[must_use]
+pub fn ember() -> Color {
+    EMBER
+}
+
+/// The amber highlight, also the "warning" status colour.
+#[must_use]
+pub fn amber() -> Color {
+    AMBER
+}
+
+#[must_use]
+pub fn warning() -> Color {
+    AMBER
+}
+
 const GHOST_ALPHA: [u8; 3] = [12, 26, 38];
 
 thread_local! {
@@ -250,8 +278,8 @@ pub fn shade() -> Color {
     if is_light() { page() } else { Color::BLACK }
 }
 
-const ON_LIGHT_BG: Rgb = (22, 30, 54);
-const ON_DARK_BG: Rgb = (213, 219, 255);
+const ON_LIGHT_BG: Rgb = (26, 18, 16);
+const ON_DARK_BG: Rgb = (242, 232, 225);
 
 const MIN_LIGHT_TEXT_CONTRAST: f32 = 3.;
 
@@ -292,6 +320,17 @@ pub fn on_brand() -> Color {
     color(text_on(brand_rgb()))
 }
 
+/// Text for a specific accent fill (rust/copper/ember), preferring pure white
+/// because that is what clears WCAG AA on the copper button.
+pub fn on_accent(background: Color) -> Color {
+    let rgb = (background.r(), background.g(), background.b());
+    if needs_dark_text(rgb) {
+        color(dark_text_rgb())
+    } else {
+        Color::WHITE
+    }
+}
+
 pub fn on_brand_strong() -> Color {
     if needs_dark_text(brand_rgb()) {
         color(dark_text_rgb())
@@ -313,12 +352,13 @@ pub fn brand() -> Color {
     color(brand_rgb())
 }
 
+/// Flat copper lifts to ember on hover: the one bright accent in the palette.
 pub fn brand_hover() -> Color {
-    color(mix(brand_rgb(), (0, 0, 0), 0.13))
+    color(mix(brand_rgb(), (255, 107, 26), 0.85))
 }
 
 pub fn brand_pressed() -> Color {
-    color(mix(brand_rgb(), (255, 255, 255), 0.06))
+    color(mix(brand_rgb(), (255, 107, 26), 0.55))
 }
 
 fn brand_disabled_rgb() -> Rgb {
@@ -405,23 +445,23 @@ pub fn control_border() -> Color {
 }
 
 pub fn danger() -> Color {
-    Color::from_rgb(255, 68, 68)
+    Color::from_rgb(242, 84, 61)
 }
 
 pub fn danger_hover() -> Color {
-    Color::from_rgb(214, 52, 52)
+    Color::from_rgb(212, 62, 44)
 }
 
 pub fn danger_pressed() -> Color {
-    Color::from_rgb(255, 86, 86)
+    Color::from_rgb(255, 104, 82)
 }
 
 pub fn danger_disabled() -> Color {
-    Color::from_rgb(235, 48, 48)
+    Color::from_rgb(214, 76, 56)
 }
 
 pub fn success() -> Color {
-    Color::from_rgb(35, 154, 96)
+    Color::from_rgb(95, 183, 96)
 }
 
 fn code(dark: Rgb, light: Rgb) -> Color {
@@ -429,27 +469,27 @@ fn code(dark: Rgb, light: Rgb) -> Color {
 }
 
 pub fn code_info() -> Color {
-    code((97, 175, 239), (30, 100, 200))
+    code((255, 169, 77), (154, 82, 10))
 }
 
 pub fn code_warn() -> Color {
-    code((229, 192, 123), (150, 95, 0))
+    code((224, 123, 57), (150, 60, 0))
 }
 
 pub fn code_error() -> Color {
-    code((224, 108, 117), (200, 45, 55))
+    code((242, 84, 61), (190, 40, 30))
 }
 
 pub fn code_debug() -> Color {
-    code((152, 195, 121), (55, 125, 45))
+    code((95, 183, 96), (40, 120, 50))
 }
 
 pub fn code_chat() -> Color {
-    code((198, 120, 221), (150, 50, 170))
+    code((210, 105, 30), (140, 59, 26))
 }
 
 pub fn code_muted() -> Color {
-    code((120, 128, 140), (95, 104, 118))
+    code((107, 95, 88), (110, 100, 94))
 }
 
 pub fn selection_bg() -> Color {
@@ -457,5 +497,5 @@ pub fn selection_bg() -> Color {
 }
 
 pub fn toast_action() -> Color {
-    Color::from_rgb(155, 161, 166)
+    Color::from_rgb(168, 154, 144)
 }

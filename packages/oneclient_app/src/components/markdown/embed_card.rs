@@ -122,7 +122,7 @@ impl Component for EmbedCard {
                             .background(if hot {
                                 colors::brand()
                             } else {
-                                Color::from_argb(225, 10, 13, 19)
+                                Color::from_argb(225, 10, 9, 8)
                             })
                             .child(Icon::new(IconType::Play).size(22.).color(Color::WHITE)),
                     )
@@ -134,7 +134,7 @@ impl Component for EmbedCard {
                             .spacing(5.)
                             .padding(Gaps::new_symmetric(6., 9.))
                             .corner_radius(rounded(5.))
-                            .background(Color::from_argb(225, 10, 13, 19))
+                            .background(Color::from_argb(225, 10, 9, 8))
                             .child(
                                 label()
                                     .text(watch)
@@ -153,7 +153,7 @@ impl Component for EmbedCard {
                             .max_width(Size::percent(90.))
                             .padding(Gaps::new_symmetric(6., 9.))
                             .corner_radius(rounded(5.))
-                            .background(Color::from_argb(225, 10, 13, 19))
+                            .background(Color::from_argb(225, 10, 9, 8))
                             .child(
                                 label()
                                     .max_lines(1)

@@ -210,7 +210,7 @@ impl Component for DropVeil {
             .interactive(false)
             .center()
             .opacity(progress)
-            .background(Color::from_argb(190, 10, 14, 20))
+            .background(Color::from_argb(190, 12, 10, 9))
             .child(
                 rect()
                     .vertical()

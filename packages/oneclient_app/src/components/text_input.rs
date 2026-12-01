@@ -19,7 +19,7 @@ fn text_input(value: impl Into<WritableSetter<String>>) -> Input {
         .background(colors::component_bg())
         .focus_background(colors::component_bg_pressed())
         .border_fill(colors::component_border())
-        .focus_border_fill(colors::component_border_pressed())
+        .focus_border_fill(colors::ember())
         .color(colors::fg_primary())
         .placeholder_color(colors::fg_secondary())
 }

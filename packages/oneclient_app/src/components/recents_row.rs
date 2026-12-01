@@ -34,7 +34,7 @@ const INTRO_ITEMS: usize = 6;
 const MODPACK_ICON_PX: f32 = 72.0;
 const MODPACK_ICON_EDGE: u32 = 192;
 const MODPACK_BLUR: f32 = 4.0;
-const MODPACK_TINT: Color = Color::from_argb(40, 21, 28, 34);
+const MODPACK_TINT: Color = Color::from_argb(40, 28, 20, 16);
 const MODPACK_TITLE_INSET: f32 = 8.0;
 const MODPACK_TITLE_LEFT: f32 = 10.5;
 const MARQUEE_DELAY: Duration = Duration::from_millis(200);
@@ -211,7 +211,7 @@ impl Component for ClusterCard {
                     .overflow(Overflow::Clip)
                     .border(
                         if active || focused {
-                            border_all_color(2., colors::brand())
+                            border_all_color(2., colors::ember())
                         } else if *hovering.read() {
                             border_all_color(1., colors::component_border_hover())
                         } else {
@@ -295,8 +295,8 @@ impl Component for ClusterCard {
                                     .background(
                                         LinearGradient::new()
                                             .angle(0.0)
-                                            .stop((Color::from_argb(0, 25, 25, 25), 24.519))
-                                            .stop((Color::from_af32rgb(0.75, 17, 17, 21), 65.)),
+                                            .stop((Color::from_argb(0, 26, 22, 20), 24.519))
+                                            .stop((Color::from_af32rgb(0.75, 16, 14, 13), 65.)),
                                     )
                                     .child(if modpack {
                                         MarqueeTitle {
@@ -526,7 +526,7 @@ impl Component for OtherVersionsTile {
             .corner_radius(rounded(12.))
             .border(
                 if focused {
-                    border_all_color(2., colors::brand())
+                    border_all_color(2., colors::ember())
                 } else {
                     border_all(1.)
                 }

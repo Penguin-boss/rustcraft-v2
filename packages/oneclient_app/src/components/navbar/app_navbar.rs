@@ -4,6 +4,7 @@ use freya::{
     router::{RouterContext, use_route},
 };
 
+use crate::effects::LowPerformanceExt;
 use crate::theme::{rounded, text_size};
 use crate::{
     Route,
@@ -258,10 +259,11 @@ impl Component for NavLink {
             .maybe(active, |el| {
                 el.border(
                     Border::new()
-                        .fill(theme::colors::component_border())
+                        .fill(theme::colors::ember())
                         .width(1.)
                         .alignment(BorderAlignment::Inner),
                 )
+                .low_perf_shadow(crate::effects::ember_glow())
             })
             .a11y_id(a11y_id)
             .a11y_focusable(true)

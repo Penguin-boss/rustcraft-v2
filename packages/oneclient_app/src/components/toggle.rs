@@ -100,7 +100,9 @@ impl Component for Switch {
         let knob_align = if on { Alignment::End } else { Alignment::Start };
 
         let track_border = if focus().is_focused() && !disabled {
-            colors::fg_primary()
+            colors::ember()
+        } else if on {
+            colors::ember()
         } else {
             colors::control_border()
         };

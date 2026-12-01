@@ -5,6 +5,7 @@ use freya::prelude::*;
 
 use crate::{
     components::{Icon, IconTint, IconType, TooltipPlacement, tooltip::use_tooltip_anchor},
+    effects::LowPerformanceExt,
     i18n::t,
     theme::{colors, rounded, text_size},
 };
@@ -298,8 +299,16 @@ impl Component for Button {
             palette.background
         };
 
+        // The primary fill moves from copper to ember on hover, so its label has
+        // to follow: white on copper, near-black on ember, both WCAG AA.
         let foreground = if enabled() {
-            self.foreground.unwrap_or(palette.foreground)
+            self.foreground.unwrap_or_else(|| {
+                if self.variant == ButtonVariant::Primary {
+                    colors::on_accent(background)
+                } else {
+                    palette.foreground
+                }
+            })
         } else {
             palette.disabled_foreground
         };
@@ -351,6 +360,10 @@ impl Component for Button {
             );
         }
 
+        if enabled() && self.variant == ButtonVariant::Primary {
+            rect = rect.low_perf_shadow(crate::effects::ember_glow());
+        }
+
         if enabled() {
             rect = rect
                 .on_pointer_down(move |_| pressing.set(true))
@@ -390,7 +403,7 @@ fn variant_colors(variant: ButtonVariant) -> ButtonColors {
             border: None,
             hover_border: None,
             pressed_border: None,
-            focus_border: None,
+            focus_border: Some(colors::ember()),
         },
         ButtonVariant::Secondary => ButtonColors {
             background: colors::component_bg(),
@@ -402,7 +415,7 @@ fn variant_colors(variant: ButtonVariant) -> ButtonColors {
             border: Some(colors::component_border()),
             hover_border: Some(colors::component_border_hover()),
             pressed_border: Some(colors::component_border_pressed()),
-            focus_border: Some(colors::brand()),
+            focus_border: Some(colors::ember()),
         },
         ButtonVariant::Danger => ButtonColors {
             background: colors::danger(),
@@ -414,7 +427,7 @@ fn variant_colors(variant: ButtonVariant) -> ButtonColors {
             border: None,
             hover_border: None,
             pressed_border: None,
-            focus_border: None,
+            focus_border: Some(colors::ember()),
         },
         ButtonVariant::Ghost => ButtonColors {
             background: Color::TRANSPARENT,
@@ -426,7 +439,7 @@ fn variant_colors(variant: ButtonVariant) -> ButtonColors {
             border: None,
             hover_border: None,
             pressed_border: None,
-            focus_border: None,
+            focus_border: Some(colors::ember()),
         },
     }
 }

@@ -1,14 +1,14 @@
 {
-  "name": "PolyGlass Dark",
+  "name": "Rust Dark",
   "colors": {
     "light": false,
-    "page": "#11171C",
-    "page_elevated": "#151C22",
-    "card": "#1A2229",
-    "component": "#1A2229",
-    "border": "#FFFFFF1A",
-    "text": "#D5DBFF",
-    "text_secondary": "#757883",
-    "accent": "#2B4BFF"
+    "page": "#0A0A0B",
+    "page_elevated": "#121214",
+    "card": "#1A1A1D",
+    "component": "#1C1410",
+    "border": "#2B221D",
+    "text": "#F2E8E1",
+    "text_secondary": "#A89A90",
+    "accent": "#B7471C"
   }
 }

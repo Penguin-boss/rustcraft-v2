@@ -411,7 +411,7 @@ fn fill_missing_variants(themes: &mut Vec<Theme>) {
     }
 }
 
-/// The first built-in palette for the light or dark side (PolyGlass)
+/// The first built-in palette for the light or dark side (Rustcraft)
 fn builtin_colors<'a>(mut themes: impl Iterator<Item = &'a Theme>, light: bool) -> Palette {
     themes
         .find(|theme| theme.is_builtin() && theme.colors.light == light)
@@ -511,7 +511,16 @@ pub fn wordmark(width: f32, height: f32, color: Color) -> Element {
 }
 
 pub fn rounded_px(radius: f32) -> f32 {
-    radius * colors::active_theme().radius_scale
+    let scaled = radius * colors::active_theme().radius_scale;
+
+    // Rustcraft keeps one corner language: cards, dialogs and controls sit in
+    // the 8-10 px band. Pills (>= 100) and the pixel themes (radius_scale 0)
+    // are left exactly as authored.
+    if (6. ..=20.).contains(&scaled) {
+        scaled.clamp(8., 10.)
+    } else {
+        scaled
+    }
 }
 
 pub fn rounded(radius: f32) -> CornerRadius {

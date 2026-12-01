@@ -99,7 +99,7 @@ impl Component for VersionCard {
         };
 
         let border = if selected || focused {
-            border_all_color(2., colors::brand())
+            border_all_color(2., colors::ember())
         } else if hovered {
             border_all_color(1., colors::component_border_hover())
         } else {

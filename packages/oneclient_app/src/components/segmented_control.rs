@@ -199,7 +199,7 @@ impl<T: Copy + PartialEq + 'static> Component for SegmentButton<T> {
                 Color::TRANSPARENT
             })
             .maybe(focused && !disabled, |el| {
-                el.border(border_all_color(1., colors::brand()))
+                el.border(border_all_color(1., colors::ember()))
             })
             .maybe(!disabled, |el| {
                 el.cursor(CursorIcon::Pointer)

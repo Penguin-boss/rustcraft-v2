@@ -239,7 +239,7 @@ impl Component for TabButton {
                                 .margin(Gaps::new_symmetric(0., 4.0))
                                 .corner_radius(rounded(2.))
                                 .background(if underline_on {
-                                    self.accent.unwrap_or_else(colors::fg_primary)
+                                    self.accent.unwrap_or_else(colors::ember)
                                 } else {
                                     Color::TRANSPARENT
                                 }),

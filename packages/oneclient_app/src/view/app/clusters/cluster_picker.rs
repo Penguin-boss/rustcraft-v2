@@ -62,7 +62,7 @@ impl Component for ClusterPickerButton {
                         colors::ghost_overlay()
                     })
                     .maybe(focus().is_focused(), |el| {
-                        el.border(border_all_color(1., colors::brand()))
+                        el.border(border_all_color(1., colors::ember()))
                     })
                     .cursor(if disabled {
                         CursorIcon::NotAllowed

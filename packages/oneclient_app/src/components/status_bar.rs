@@ -12,7 +12,7 @@ use crate::routes::Route;
 use crate::theme::{colors, rounded, text_size};
 
 const BAR_HEIGHT: f32 = 34.;
-const AMBER: Color = Color::from_rgb(191, 122, 26);
+const AMBER: Color = Color::from_rgb(255, 169, 77);
 
 /// `Layer::RelativeOverlay(n)` saturates at `n = 16` putting children on the same
 /// (unordered) layer as the bar background

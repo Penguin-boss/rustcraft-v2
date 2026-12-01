@@ -304,9 +304,9 @@ fn art_panel(
                 .background(
                     LinearGradient::new()
                         .angle(0.)
-                        .stop((Color::from_af32rgb(0.0, 13, 17, 21), 28.))
-                        .stop((Color::from_af32rgb(0.85, 13, 17, 21), 58.))
-                        .stop((Color::from_af32rgb(0.98, 13, 17, 21), 100.)),
+                        .stop((Color::from_af32rgb(0.0, 18, 14, 12), 28.))
+                        .stop((Color::from_af32rgb(0.85, 18, 14, 12), 58.))
+                        .stop((Color::from_af32rgb(0.98, 18, 14, 12), 100.)),
                 )
                 .child(
                     rect()

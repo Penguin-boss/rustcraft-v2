@@ -19,6 +19,31 @@ pub fn low_performance() -> bool {
     LOW_PERFORMANCE.load(Ordering::Relaxed)
 }
 
+/// The soft ember glow used on primary buttons, the active nav item, the
+/// selected card, focused inputs and the play button. Only applied when
+/// low-performance mode is off, so the flat ember border still carries the
+/// look on a 4 GB machine.
+#[must_use]
+pub fn ember_glow() -> Shadow {
+    Shadow::new()
+        .color(Color::from_argb(82, 255, 107, 26))
+        .blur(16.)
+        .spread(0.)
+        .x(0.)
+        .y(4.)
+}
+
+/// A fainter amber glow for progress fills.
+#[must_use]
+pub fn amber_glow() -> Shadow {
+    Shadow::new()
+        .color(Color::from_argb(60, 255, 169, 77))
+        .blur(12.)
+        .spread(0.)
+        .x(0.)
+        .y(0.)
+}
+
 pub trait LowPerformanceExt: Sized {
     /// Applies `shadow` unless low-performance mode is on.
     fn low_perf_shadow(self, shadow: impl Into<Shadow>) -> Self;

@@ -131,10 +131,10 @@ pub fn rail(parts: Rail) -> Element {
                 .background(
                     LinearGradient::new()
                         .angle(0.)
-                        .stop((Color::from_argb(77, 11, 16, 19), 0.))
-                        .stop((Color::from_argb(26, 11, 16, 19), 20.))
-                        .stop((Color::from_argb(204, 11, 16, 19), 56.))
-                        .stop((Color::from_argb(247, 11, 16, 19), 100.)),
+                        .stop((Color::from_argb(77, 18, 14, 12), 0.))
+                        .stop((Color::from_argb(26, 18, 14, 12), 20.))
+                        .stop((Color::from_argb(204, 18, 14, 12), 56.))
+                        .stop((Color::from_argb(247, 18, 14, 12), 100.)),
                 )
                 .child(
                     rect()

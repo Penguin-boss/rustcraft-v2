@@ -1,3 +1,4 @@
+use crate::effects::{LowPerformanceExt, amber_glow};
 use crate::theme::rounded;
 use freya::prelude::*;
 
@@ -16,6 +17,7 @@ pub fn progress_track(pct: f32, height: f32, fill: Color, bg: Color) -> Rect {
                 .width(Size::percent(pct.clamp(0.0, 100.0)))
                 .height(Size::fill())
                 .corner_radius(rounded(height / 2.))
-                .background(fill),
+                .background(fill)
+                .low_perf_shadow(amber_glow()),
         )
 }
