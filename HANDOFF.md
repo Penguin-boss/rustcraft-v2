@@ -1,7 +1,8 @@
-# HANDOFF - MyLauncher (fork of Polyfrost/OneLauncher)
+# HANDOFF - Rustcraft (fork of Polyfrost/OneLauncher)
 
-> STATUS: All five steps are done and committed.
-> NEXT ACTION: none. The tree cannot be compiled locally (no MSVC linker), so the GitHub Actions build is the first real type-check. Follow-ups are listed in section 4.
+> STATUS: Rustcraft rename (Step 1 of the rebrand) is done and committed. Step 2 (colour palette + look) is next.
+> NEXT ACTION: restyle the central theme, commit, update this file, show `git diff --stat`, then stop.
+> The tree cannot be compiled locally (no MSVC linker); GitHub Actions is the first real type-check.
 
 ## 0. Repo facts (read these first)
 
@@ -46,9 +47,36 @@ Turn OneLauncher into **MyLauncher** with:
 - Step 2 (Ely.by): added `keyring = "=3.6.3"` with the `windows-native` feature and refreshed `Cargo.lock`. New `oneclient_auth/src/ely.rs` implements authenticate/refresh/validate/invalidate/signout against `https://authserver.ely.by/auth`, maps 2FA (`password:code`) and invalid-credential errors, and exposes `parse_authenticate_response` with unit tests (task item 5) plus `skin_url`. New `keychain.rs` stores an access/refresh/client-token JSON blob in the Windows Credential Manager (service `org.mylauncher.MyLauncher`). `MinecraftAccount` now has `client_token`, all three token fields are `#[serde(skip)]` so `auth.json` cannot contain them, and its Debug impl redacts them. `AuthService` now has `add_ely_account`, silent validate/refresh at launch, network-down fallback that still launches, `RefreshRejected` -> signed out, keychain cleanup + remote invalidate on remove, and `sign_out`. New `oneclient_core/src/game/authlib.rs` downloads `authlib-injector-1.2.8.jar` once into `paths::authlib_injector_file()` and launch pushes `-javaagent:<path>=https://authserver.ely.by/api/authlib-injector`; `${user_type}` is now `mojang`. New `components/ely_login.rs` dialog (masked password, 2FA hint) wired into the account switcher ("Add Ely.by account" + per-row "Remove account"), Settings > Accounts and onboarding, with an app-side `AddElyAccountMutation`. `use_player_skin` now reads `https://skinsystem.ely.by/skin/<uuid>.png`. i18n keys added. `cargo metadata` and rustfmt parse checks pass.
 - Step 1 (Microsoft/Sentry/Discord removal): deleted `oneclient_auth/src/{msa,diagnostics,offline}.rs`, `tests/offline.rs`, `core/examples/auth_msa.rs`, `core/src/reporting.rs`, `app/src/components/microsoft_login.rs` and the whole `packages/oneclient_discord` crate. Removed `AccountKind`/`MicrosoftLoginSession`/`BrowserLogin`/`DeviceCodeLogin`, MSA errors + Xbox guidance + offline helpers, the MSA login state machine, the offline gate and debug corrupt-token aid. Removed Sentry (deps, init, tracing layer, setting + UI + i18n, consent gate, `SentryExclusion` -> `ExpectedError`) and Discord RPC (deps, `LauncherState.discord`, presence calls, setting + UI + i18n, logger target). Rewrote `hooks/queries/auth.rs` (queries + remove/set-default/refresh only), `view/app/settings/accounts.rs` (list/remove/refresh/default, no add yet), `view/onboarding/account.rs` (button routes to Settings > Accounts until Step 2). Updated lobby/navbar/wardrobe/chat/polyplus/sync/sharing filters, debug page, i18n, `arguments.rs` clientId, examples. `cargo metadata` succeeds and `Cargo.lock` no longer contains sentry/discord.
 
+## 3b. Rustcraft rebrand (current work)
+
+### Step 1 - rename to Rustcraft (DONE, commit "feat: rebrand to Rustcraft ...")
+- **Identifier**: `org.rustcraft.Rustcraft` in the packager (`product-name = "Rustcraft"`, publisher/copyright now Rustcraft), `WINDOW_APP_ID`, keychain service, Windows named pipes (`\\.\pipe\org.rustcraft.Rustcraft[-dev].ipc`), macOS shortcut bundle id, flatpak id/launchable and the linux desktop template file name.
+- **KEYCHAIN**: the service name changed from `org.mylauncher.MyLauncher` to `org.rustcraft.Rustcraft`, so **every existing logged-in account is now signed out and must sign in to Ely.by again**.
+- **User-visible strings**: all 81 `MyLauncher` values in `lang/en_us.json` became `Rustcraft`; window title, `LAUNCHER_LABEL`, tray/notification/error/toast text, splash wordmark, cluster type/filter labels, theme preview, feedback copy, installer message, NSIS section names, crash-remedy text, README, flatpak metainfo, desktop entries, and the launcher name passed to Minecraft (`${launcher_name}`) and the game-log header.
+- **Updater**: disabled. `updater.rs` is now documented no-op stubs (`spawn_update_check`, `spawn_simulated_update`, `simulate_manual_update_toast`); nothing checks for, downloads, prompts about or installs updates, including from the debug page. `UPDATE_CHOICE_INSTALL` is kept only so the prompt overlays compile.
+- **Social UI hidden**: `chat::SOCIAL_FEATURES_ENABLED = false` short-circuits `use_chat_allowed()`, which hides chat/party/friends/lobby and forces `social_allowed` off. Reason: Poly+ runs on Polyfrost's backend and joins through `sessionserver.mojang.com`, which cannot work with Ely.by-only accounts.
+- **Icons**: new Rustcraft mark (black rounded square, rust hexagon ring, ember diamond, amber highlight) generated at 512/256/128/64/32/50 px plus a multi-size `icon.ico` and `icon.icns`; `assets/logo.svg`, `assets/icons/icon-logo.svg` and the Xcode composer mark replaced with the same shape in `currentColor`. `theme::wordmark` now composes the mark with the font-rendered word "RUSTCRAFT"; the splash uses it.
+- **CI**: `.github/workflows/windows-x64.yml` still builds `oneclient_app`, uploads `dist/Rustcraft.exe` as artifact `Rustcraft-windows-x64`.
+- **Workspace metadata**: `homepage`/`repository`/`documentation` point at `https://github.com/Penguin-boss/rustcraft-v2`; `authors` keep the Polyfrost attribution (GPL-3.0).
+
+### Polyfrost URLs kept on purpose (not changed)
+- Updater/RELEASES: `github.com/Polyfrost/OneLauncher/releases/latest` (+ `latest.json`, pubkey) - dead code now that the updater is disabled, kept for reference.
+- Changelog: `github.com/Polyfrost/OneLauncher/releases/latest/download/changelog.json` (`oneclient_core/src/changelog.rs`).
+- Crash data: `raw.githubusercontent.com/Polyfrost/CrashData/.../crashes.json`.
+- Support: `discord.gg/polyfrost`, `github.com/Polyfrost/OneLauncher/issues/new/choose` (`platform.rs`), `discord.com/invite/polyfrost`.
+- Services: `status.polyfrost.org/index.json`, `plus.polyfrost.org`, `data-v2.polyfrost.org`, `meta.polyfrost.org`, `polyfrost.org/legal/{terms,privacy}`, `polyfrost.org` consent gate.
+
+### Other strings kept on purpose
+- Data directory: `oneclient_common::paths` `ORGANIZATION = "Polyfrost"`, `APPLICATION = "OneClient"` and `settings/data_dir.rs` `FOLDER_NAME = "OneClient"` (renaming would orphan every existing install).
+- `ClusterKind::OneClient`, `TypeChoice::OneClient`, `ExportMode::OneClient`, `Filter::OneClient`, `OneClientApp`, `ONECLIENT_*` env vars, `MigrationSource::OneClientV1` and its "OneClient" label (names the launcher being migrated from).
+- Test fixtures that mimic real bundle names (`"OneClient 1.21.11 Fabric [...]"`) and test paths (`D:\OneClient`, `/home/alex/.local/share/OneClient`).
+- Copyright/attribution: `LICENSE`, `ATTRIBUTION.md`, `onboarding.copyright` ("Design © 2026 Polyfrost") and the README credit line.
+- `store.name() == "polyfrost"` in sync/sharing: persisted in the share/sync ledger, renaming would break existing records.
+- `crashes.json` matches `at org.polyfrost.vanillahud...` (a real Java package in user crash logs).
+
 ## 4. What is in progress / follow-ups
 
-- Nothing is half-edited. All five steps are committed and the tree resolves with `cargo metadata`.
+- Nothing is half-edited. The Rustcraft Step 1 rename is committed and the tree resolves with `cargo metadata`.
 - CI has been validated end to end: run `46341356748` built and uploaded the artifact. The only workflow now builds the raw Windows x64 executable; there is no installer, signing or release automation. The AUR/COPR/Nix files still reference upstream `OneClient_...` artifacts if those channels are revived later.
 - Poly+ session join still targets `sessionserver.mojang.com`, and wardrobe skin/cape upload still targets `api.minecraftservices.com`; with Ely.by tokens those social/cosmetic actions need Ely.by-side equivalents.
 - Non-Windows keychain is the keyring crate's in-memory mock; add `linux-native-sync-persistent`/`apple-native` if Linux/macOS token persistence is required.
