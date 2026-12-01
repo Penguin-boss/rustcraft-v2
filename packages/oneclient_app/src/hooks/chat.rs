@@ -583,7 +583,10 @@ async fn finish_invite_join(
     claim: JoinClaim,
 ) {
     let same_owner = |actions: &Actions| owner_of(actions.station()) == owner;
-    let ready = same_owner(&actions) && add_polyplus(&actions, invite_id).await;
+    // Rustcraft does not use Poly+, so joining an invite never installs it. The
+    // join itself still goes ahead.
+    let ready = same_owner(&actions)
+        && (!crate::chat::SOCIAL_FEATURES_ENABLED || add_polyplus(&actions, invite_id).await);
     drop(claim);
     if ready && same_owner(&actions) {
         start_invite_join(actions, invite_id).await;

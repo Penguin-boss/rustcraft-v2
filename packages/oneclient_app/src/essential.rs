@@ -19,6 +19,8 @@ impl PartialEq for EssentialPackage {
 
 impl Eq for EssentialPackage {}
 
+/// Poly+ metadata, still used to recognise the mod where the Poly+ invite flow
+/// looks for it. It is no longer in [`ESSENTIAL_PACKAGES`].
 pub const POLYPLUS: EssentialPackage = EssentialPackage {
     provider: ProviderId::Modrinth,
     project_id: "Iw9mZi4a",
@@ -27,7 +29,10 @@ pub const POLYPLUS: EssentialPackage = EssentialPackage {
     remove_body: || t("oneclient.essential.polyplus.remove_body"),
 };
 
-pub const ESSENTIAL_PACKAGES: &[EssentialPackage] = &[POLYPLUS];
+/// Nothing is protected from removal. Poly+ used to be here, but Rustcraft no
+/// longer ships it, so a copy an older build left behind can be switched off or
+/// removed like any other package.
+pub const ESSENTIAL_PACKAGES: &[EssentialPackage] = &[];
 
 pub fn lookup(provider: ProviderId, package_id: &str) -> Option<&'static EssentialPackage> {
     ESSENTIAL_PACKAGES
@@ -40,11 +45,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn polyplus_is_essential_on_modrinth_only() {
-        assert_eq!(
-            lookup(ProviderId::Modrinth, "Iw9mZi4a").map(|p| p.name),
-            Some("Poly+")
-        );
+    fn polyplus_is_no_longer_protected_from_removal() {
+        assert!(lookup(ProviderId::Modrinth, "Iw9mZi4a").is_none());
         assert!(lookup(ProviderId::CurseForge, "Iw9mZi4a").is_none());
         assert!(lookup(ProviderId::Local, "Iw9mZi4a").is_none());
     }

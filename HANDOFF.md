@@ -1,6 +1,6 @@
 # HANDOFF - Rustcraft (fork of Polyfrost/OneLauncher)
 
-> STATUS: All four Rustcraft steps are done and committed.
+> STATUS: All four Rustcraft steps are done, plus the PolyPlus removal (see 3c).
 > NEXT ACTION: none. CI (`.github/workflows/windows-x64.yml`) is the first real compile; push when ready.
 > The tree cannot be compiled locally (no MSVC linker); GitHub Actions is the first real type-check.
 
@@ -120,6 +120,35 @@ Specific kept files and reasons:
 - Copyright/attribution: `LICENSE`, `ATTRIBUTION.md`, `onboarding.copyright` ("Design © 2026 Polyfrost") and the README credit line.
 - `store.name() == "polyfrost"` in sync/sharing: persisted in the share/sync ledger, renaming would break existing records.
 - `crashes.json` matches `at org.polyfrost.vanillahud...` (a real Java package in user crash logs).
+
+## 3c. PolyPlus removed from bundled content (DONE)
+
+### Investigation (what was checked)
+- Bundles are **not** hardcoded in the launcher. `BundlesManager` fetches `{meta_url_base}/oneclient/bundles/{channel}/metadata.json` (`https://data-v2.polyfrost.org/oneclient/bundles/stable/metadata.json`), which lists the `.mrpack` archives per Minecraft version and loader; each archive carries a `modrinth.index.json` with `Managed { provider: Modrinth, project_id, version_id, sha1 }` files. Installed packages are materialised from that index.
+- The real `metadata.json` has bundles for `1.8.9 (ornithe)`, `1.21.1`, `1.21.10`, `1.21.11`, `26.1.2`, `26.2`, `26.3` (fabric), four or five bundles each: hud, performance, qol, utility (+ skyblock on 26.x).
+- **PolyPlus is `mods/polyplus-2.4.1+<mc>.jar`, Modrinth project `Iw9mZi4a`**, and it is present in *every* bundle of *every* version/loader checked (1.8.9, 1.21.11, 26.3). It is the mod that draws the in-game OneClient title screen, the blue Play button and the Polyfrost footer.
+- **Polydium is a separate package**, not inside PolyPlus: `polydium-1.4.25+1.21.11.jar` (project `hbSfT032`) in the 1.21.11 performance bundle and `Polydium-1.4.23.jar` in the 1.8.9 one. Sodium, Lithium, FerriteCore, ModernFix, ImmediatelyFast, EntityCulling, Iris and the rest are all separate entries in the performance bundle.
+- **Nothing else requires PolyPlus.** All 164 distinct Modrinth projects shipped by the bundles fetched (1.8.9, 1.21.11, 26.3; hud/performance/qol/utility) were queried through the Modrinth v2 API: **0** declare `Iw9mZi4a` as a required dependency, and the bundles' `fabric_loader_dependencies.json` overrides never mention it.
+- PolyPlus itself requires only Fabric Language Kotlin (`Ha28R6CL`) and OneConfig (`AibBIVmj`). Both are shipped by every bundle for other mods, so **nothing exists only to support PolyPlus** and no second package needed excluding.
+- Consequence: the in-game title screen falls back to vanilla Minecraft; no alternative perf mod was needed because Polydium is untouched.
+
+### Implementation
+- `oneclient_content/src/bundles/install.rs`
+  - `EXCLUDED_PROJECT_IDS = ["Iw9mZi4a"]`, `is_excluded_package()` (id or any id spelling "polyplus") and `is_excluded_file()` (also matches an external file's id/name/url/meta name, so a bundle that ships it outside Modrinth is caught).
+  - `wants_file()` returns false for excluded files. That single choke point covers install, `wanted_bundle_files`, `enabled_bundle_projects` and `enabled_bundle_bytes`, so PolyPlus is never installed, never counted and never reported as wanted.
+  - `heal_restores()` refuses to re-enable an excluded package, so the "heal switched-off bundle content" repair cannot undo the removal.
+  - New `disable_excluded_bundle_content()` runs at the end of `install_cluster_bundles` (called at launch, on create, on reset and on share import): it walks the tracked artifacts and calls `PackageStore::set_artifact_enabled_to(hash, false)` for any enabled copy whose package id or sha1 matches an excluded bundle file. Only the mod file is disabled - worlds, saves, configs, caches and every other mod are untouched, and nothing is deleted.
+- `oneclient_app/src/essential.rs`: Poly+ removed from `ESSENTIAL_PACKAGES` (now empty), so a leftover copy can be disabled or removed by the user instead of being locked. `POLYPLUS` metadata stays because the invite flow uses it to recognise the mod; the unit test now asserts nothing is protected.
+- `oneclient_app/src/hooks/chat.rs`: joining a world invite no longer runs `add_polyplus` while `SOCIAL_FEATURES_ENABLED` is false, so the invite path cannot reinstall it. The join itself still proceeds.
+
+### What an instance now contains (minus `mods/polyplus-*.`)
+| Version | HUD | Performance | QoL | Utility |
+|---|---|---|---|---|
+| 1.21.11 fabric | 15 mods | 46 mods | 74 mods + 3 shaderpacks | 38 mods |
+| 1.8.9 ornithe | 7 mods | 18 mods | - | - |
+| 26.3 fabric | 16 mods | 45 mods | - | - |
+
+Every other mod in those bundles is kept; the only file dropped from each bundle is `mods/polyplus-<version>+<mc>.jar`.
 
 ## 4. What is in progress / follow-ups
 

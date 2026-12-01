@@ -29,6 +29,47 @@ fn is_base62(s: &str) -> bool {
     !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric())
 }
 
+/// Modrinth project ids Rustcraft refuses to ship.
+///
+/// Poly+ (polyplus, Modrinth project Iw9mZi4a) is Polyfrost's client skin: it
+/// draws the in-game OneClient title screen, its blue Play button and the
+/// Polyfrost footer. Rustcraft is its own launcher, so the mod is excluded from
+/// every bundle. Nothing else in the bundles depends on it (checked against
+/// every project they ship), and it is the only package excluded here.
+const EXCLUDED_PROJECT_IDS: &[&str] = &["Iw9mZi4a"];
+
+/// Whether a bundle package id names an excluded project. Matches the Modrinth
+/// project id and, defensively, any id that spells the mod's name.
+#[must_use]
+pub fn is_excluded_package(package_id: &str) -> bool {
+    let lowered = package_id.to_ascii_lowercase();
+    lowered.contains("polyplus")
+        || EXCLUDED_PROJECT_IDS
+            .iter()
+            .any(|id| lowered == id.to_ascii_lowercase())
+}
+
+/// Whether a bundle file is an excluded package, whatever shape it ships in.
+#[must_use]
+pub fn is_excluded_file(file: &BundleFile) -> bool {
+    if is_excluded_package(&file.kind.package_id()) {
+        return true;
+    }
+
+    let BundleFileKind::External { file: ext, id, meta } = &file.kind else {
+        return false;
+    };
+    let named = |value: &str| value.to_ascii_lowercase().contains("polyplus");
+
+    id.as_deref().is_some_and(named)
+        || named(&ext.name)
+        || named(&ext.url)
+        || meta
+            .as_ref()
+            .and_then(|meta| meta.name.as_deref())
+            .is_some_and(named)
+}
+
 pub(crate) fn takes_bundle(
     archive: &BundleArchive,
     accepted: &std::collections::HashSet<String>,
@@ -59,6 +100,12 @@ pub fn wanted_bundle_files<'a>(
 }
 
 fn wants_file(file: &BundleFile, user_override: Option<OverrideType>, taken: bool) -> bool {
+    // Excluded packages are never installed, counted, or reported as enabled,
+    // even if a user override or the bundle itself asks for them.
+    if is_excluded_file(file) {
+        return false;
+    }
+
     if taken {
         effective_enabled(file, user_override)
     } else {
@@ -893,6 +940,11 @@ pub(crate) fn heal_restores<'a>(
     let (Some(bundle_name), Some(package_id)) = (&row.bundle_name, &row.package_id) else {
         return None;
     };
+    // Rustcraft excludes this content on purpose, so healing must not undo the
+    // disable that removed it.
+    if is_excluded_package(package_id) {
+        return None;
+    }
     if row.enabled != 0 || live_packages.contains(package_id) {
         return None;
     }
@@ -1427,6 +1479,96 @@ pub(crate) async fn bundle_cluster(
 }
 
 #[tracing::instrument(skip(bundles, progress, ctx))]
+/// Switches off bundle content Rustcraft does not ship.
+///
+/// Only the mod file is disabled: worlds, saves, configs and every other mod
+/// are left alone, and the cached file is kept so nothing is deleted. Run on
+/// every bundle install, so an instance created by an older build loses its
+/// Poly+ copy on the next launch.
+pub async fn disable_excluded_bundle_content(
+    cluster_id: i64,
+    archives: &[BundleArchive],
+    ctx: &ContentCtx,
+) -> ContentResult<usize> {
+    let excluded_hashes: std::collections::HashSet<&str> = archives
+        .iter()
+        .flat_map(|archive| &archive.manifest.files)
+        .filter(|file| is_excluded_file(file))
+        .filter_map(|file| match &file.kind {
+            BundleFileKind::Managed { sha1, .. } => Some(sha1.as_str()),
+            BundleFileKind::External { file, .. } => Some(file.sha1.as_str()),
+        })
+        .collect();
+
+    let mut disabled = 0;
+    for row in bundle_dao::list_bundle_tracked(&ctx.db, cluster_id).await? {
+        if row.enabled == 0 {
+            continue;
+        }
+        let by_id = row.package_id.as_deref().is_some_and(is_excluded_package);
+        if !by_id && !excluded_hashes.contains(row.hash.as_str()) {
+            continue;
+        }
+
+        match PackageStore::set_artifact_enabled_to(cluster_id, &row.hash, false, ctx).await {
+            Ok(()) => {
+                disabled += 1;
+                tracing::info!(
+                    cluster_id,
+                    package_id = ?row.package_id,
+                    hash = %row.hash,
+                    "switched off bundle content Rustcraft does not ship"
+                );
+            }
+            Err(err) => tracing::warn!(
+                cluster_id,
+                hash = %row.hash,
+                error = %err,
+                "could not switch off excluded bundle content"
+            ),
+        }
+    }
+
+    // A copy installed outside the bundles (an older invite flow could add it
+    // directly) is not tracked as bundle content, so match it by project id on
+    // the linked artifacts too.
+    for artifact in PackageStore::list_linked_artifacts(cluster_id, ctx)
+        .await
+        .unwrap_or_default()
+    {
+        if !artifact.enabled {
+            continue;
+        }
+        if !artifact
+            .project_id
+            .as_deref()
+            .is_some_and(is_excluded_package)
+        {
+            continue;
+        }
+
+        match PackageStore::set_artifact_enabled_to(cluster_id, &artifact.hash, false, ctx).await {
+            Ok(()) => {
+                disabled += 1;
+                tracing::info!(
+                    cluster_id,
+                    project_id = ?artifact.project_id,
+                    hash = %artifact.hash,
+                    "switched off an excluded package installed outside the bundles"
+                );
+            }
+            Err(err) => tracing::warn!(
+                cluster_id,
+                hash = %artifact.hash,
+                error = %err,
+                "could not switch off an excluded package"
+            ),
+        }
+    }
+
+    Ok(disabled)
+}
+
 pub async fn install_cluster_bundles(
     cluster_id: i64,
     bundles: &BundlesManager,
@@ -1479,6 +1621,20 @@ pub async fn install_cluster_bundles(
             installed = installed.len(),
             "installed bundle files"
         );
+    }
+
+    match disable_excluded_bundle_content(cluster_id, &archives, ctx).await {
+        Ok(0) => {}
+        Ok(disabled) => tracing::info!(
+            cluster_id,
+            disabled,
+            "switched off bundle content Rustcraft does not ship"
+        ),
+        Err(err) => tracing::warn!(
+            cluster_id,
+            error = %err,
+            "could not switch off excluded bundle content"
+        ),
     }
 
     Ok(())
