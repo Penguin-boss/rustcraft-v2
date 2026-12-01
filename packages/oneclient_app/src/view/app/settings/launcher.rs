@@ -17,6 +17,7 @@ use crate::hooks::{
 };
 use crate::i18n::{t, tf};
 use crate::layout::SearchItem;
+use crate::platform::open_url;
 use crate::theme::{colors, rounded, text_size};
 use crate::ui::{border_all_color, note, path_block};
 
@@ -155,6 +156,68 @@ impl Component for SettingsLauncher {
                 "oneclient.settings.launcher.section.folders",
             )))
             .child(DataFolder.into_element())
+            .child(section_header(t("oneclient.settings.about.title")))
+            .child(AboutRustcraft.into_element())
+            .into_element()
+    }
+}
+
+/// Credit for the upstream project, plus the build version.
+#[derive(PartialEq)]
+struct AboutRustcraft;
+
+impl Component for AboutRustcraft {
+    fn render(&self) -> impl IntoElement {
+        let open_upstream = |_| open_url("https://github.com/Polyfrost/OneLauncher");
+        let open_source = |_| open_url("https://github.com/Penguin-boss/rustcraft-v2");
+
+        rect()
+            .vertical()
+            .width(Size::fill())
+            .spacing(10.)
+            .padding(Gaps::new_all(16.))
+            .corner_radius(rounded(10.))
+            .background(colors::card())
+            .border(border_all_color(1., colors::component_border()))
+            .child(
+                label()
+                    .text(t("oneclient.settings.about.credit"))
+                    .font_size(text_size(13.))
+                    .max_lines(3)
+                    .color(colors::fg_primary()),
+            )
+            .child(
+                label()
+                    .text(tf(
+                        "oneclient.settings.about.version",
+                        &[env!("CARGO_PKG_VERSION")],
+                    ))
+                    .font_size(text_size(12.))
+                    .color(colors::fg_secondary()),
+            )
+            .child(
+                rect()
+                    .horizontal()
+                    .width(Size::fill())
+                    .content(Content::wrap_spacing(8.))
+                    .spacing(8.)
+                    .child(
+                        Button::new()
+                            .secondary()
+                            .small()
+                            .on_press(open_upstream)
+                            .child(Icon::new(IconType::LinkExternal01).size(14.))
+                            .text(t("oneclient.settings.about.upstream")),
+                    )
+                    .child(
+                        Button::new()
+                            .ghost()
+                            .small()
+                            .on_press(open_source)
+                            .child(Icon::new(IconType::Github).size(14.))
+                            .text(t("oneclient.settings.about.source")),
+                    ),
+            )
             .into_element()
     }
 }

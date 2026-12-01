@@ -1,7 +1,7 @@
 # HANDOFF - Rustcraft (fork of Polyfrost/OneLauncher)
 
-> STATUS: Steps 1-2 done (rename, then black/rust palette). Step 3 (credit) is next.
-> NEXT ACTION: add the About/credit block and README credit, commit, update this file.
+> STATUS: Steps 1-3 done. Step 4 (final search of the whole workspace) is next.
+> NEXT ACTION: run the leftover greps, fix what is left, list every kept occurrence here.
 > The tree cannot be compiled locally (no MSVC linker); GitHub Actions is the first real type-check.
 
 ## 0. Repo facts (read these first)
@@ -67,6 +67,10 @@ Turn OneLauncher into **MyLauncher** with:
 - **Ember accents**: buttons (all variants) focus border, toggle focus + on-state border, tab underline, navbar active border, selected version card / recents card / package selection / segmented control / filter menu / cluster picker borders.
 - **Radius**: `theme::rounded_px` clamps authored 6-20px corners into the 8-10px band; pills (>=100) and the pixel themes (`radius_scale = 0`) are untouched.
 - **Art**: the seven onboarding SVGs recoloured from blue/purple to the rust/ember family; chart slice colours, status-bar amber, dark scrims and gradients warmed to match.
+
+### Step 3 - credit (DONE)
+- Settings > Launcher now ends with an **About** section (`view/app/settings/launcher.rs`, `AboutRustcraft`): "Rustcraft - inspired by OneClient by Polyfrost. Licensed under GPL-3.0.", the build version, and buttons linking to `https://github.com/Polyfrost/OneLauncher` and the Rustcraft source repo. Strings live under `oneclient.settings.about.*`.
+- README keeps the GPL-3.0-only section, the Polyfrost credit line and the source-repository link.
 
 ### Polyfrost URLs kept on purpose (not changed)
 - Updater/RELEASES: `github.com/Polyfrost/OneLauncher/releases/latest` (+ `latest.json`, pubkey) - dead code now that the updater is disabled, kept for reference.
