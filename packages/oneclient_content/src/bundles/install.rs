@@ -1478,7 +1478,6 @@ pub(crate) async fn bundle_cluster(
     Ok(cluster.uses_bundles().then_some(cluster))
 }
 
-#[tracing::instrument(skip(bundles, progress, ctx))]
 /// Switches off bundle content Rustcraft does not ship.
 ///
 /// Only the mod file is disabled: worlds, saves, configs and every other mod
@@ -1511,7 +1510,7 @@ pub async fn disable_excluded_bundle_content(
         }
 
         match PackageStore::set_artifact_enabled_to(cluster_id, &row.hash, false, ctx).await {
-            Ok(()) => {
+            Ok(_) => {
                 disabled += 1;
                 tracing::info!(
                     cluster_id,
@@ -1548,7 +1547,7 @@ pub async fn disable_excluded_bundle_content(
         }
 
         match PackageStore::set_artifact_enabled_to(cluster_id, &artifact.hash, false, ctx).await {
-            Ok(()) => {
+            Ok(_) => {
                 disabled += 1;
                 tracing::info!(
                     cluster_id,
@@ -1569,6 +1568,7 @@ pub async fn disable_excluded_bundle_content(
     Ok(disabled)
 }
 
+#[tracing::instrument(skip(bundles, progress, ctx))]
 pub async fn install_cluster_bundles(
     cluster_id: i64,
     bundles: &BundlesManager,
