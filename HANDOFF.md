@@ -150,6 +150,8 @@ Specific kept files and reasons:
 
 Every other mod in those bundles is kept; the only file dropped from each bundle is `mods/polyplus-<version>+<mc>.jar`.
 
+**CI validated it**: run `46584301477` on `8b77a86` built and uploaded `Rustcraft-windows-x64` (25.5 MB). Two compile errors the local toolchain could not catch were fixed in `8b77a86`: the `#[tracing::instrument]` attribute that belonged to `install_cluster_bundles` had been left above the new function, and `PackageStore::set_artifact_enabled_to` returns `(bool, LiveSync)`, so the matches use `Ok(_)`.
+
 ## 4. What is in progress / follow-ups
 
 - Nothing is half-edited. The Rustcraft Step 1 rename is committed and the tree resolves with `cargo metadata`.
