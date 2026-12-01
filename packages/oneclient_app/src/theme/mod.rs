@@ -478,24 +478,36 @@ pub fn pixel_icon_size(size: f32, cells: f32) -> f32 {
 }
 
 pub fn wordmark(width: f32, height: f32, color: Color) -> Element {
+    let text = label()
+        .text("RUSTCRAFT")
+        .font_family(font())
+        .font_weight(FontWeight::BOLD)
+        .font_size(text_size(height * 0.46))
+        .max_lines(1)
+        .color(color);
+
     if colors::active_theme().pixel_icons {
-        return label()
-            .text("ONECLIENT")
-            .font_family(font())
-            .font_weight(FontWeight::BOLD)
-            .font_size(text_size(height * 0.83))
-            .color(color)
-            .into_element();
+        return text.into_element();
     }
-    SvgViewer::new((
-        "logo.svg",
-        AppAssets::get_bytes("logo.svg").unwrap_or_default(),
-    ))
-    .show_loader(false)
-    .width(Size::px(width))
-    .height(Size::px(height))
-    .color(color)
-    .into_element()
+
+    rect()
+        .horizontal()
+        .width(Size::px(width))
+        .height(Size::px(height))
+        .cross_align(Alignment::Center)
+        .spacing(height * 0.2)
+        .child(
+            SvgViewer::new((
+                "logo.svg",
+                AppAssets::get_bytes("logo.svg").unwrap_or_default(),
+            ))
+            .show_loader(false)
+            .width(Size::px(height))
+            .height(Size::px(height))
+            .color(color),
+        )
+        .child(text)
+        .into_element()
 }
 
 pub fn rounded_px(radius: f32) -> f32 {

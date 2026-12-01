@@ -1,6 +1,6 @@
 [package]
 authors.workspace = true
-description = "MyLauncher launcher core"
+description = "Rustcraft launcher core"
 documentation.workspace = true
 edition.workspace = true
 homepage.workspace = true

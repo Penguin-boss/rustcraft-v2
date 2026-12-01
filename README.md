@@ -2,20 +2,21 @@
 
 <img src=".github/media/RepoBanner.png" alt="Repository Banner" />
 
-# MyLauncher
+# Rustcraft
 
-MyLauncher is a low-end-friendly fork of [Polyfrost's OneLauncher](https://github.com/Polyfrost/OneLauncher). It keeps the original launcher's fully open-source components and one-click modpack setup, and adds:
+Rustcraft is a low-end-friendly, black-and-rust Minecraft launcher built on the open source OneLauncher codebase. It keeps the one-click modpack setup and adds:
 
 - **Ely.by sign-in only** - no Microsoft account, with tokens kept in the OS keychain.
 - **Low-performance mode** on by default - no animations, blur or shadows, a small Java heap, SerialGC on 4 GB machines and fewer parallel downloads.
+- **No self-updater** - Rustcraft never checks for or installs updates on its own.
 
-It is licensed under GPL-3.0-only, the same license as the original.
+Rustcraft - inspired by OneClient by Polyfrost. Licensed under GPL-3.0.
 
 </div>
 
 ## Installing
 
-MyLauncher is built from this repository with the same packaging pipeline as the original. The upstream OneLauncher releases remain available from Polyfrost at [polyfrost.org/projects/oneclient](https://polyfrost.org/projects/oneclient) and on the [original GitHub releases](https://github.com/Polyfrost/OneLauncher/releases/latest).
+Rustcraft is built from this repository with the same packaging pipeline as the original. The upstream OneLauncher releases remain available from Polyfrost at [polyfrost.org/projects/oneclient](https://polyfrost.org/projects/oneclient) and on the [original GitHub releases](https://github.com/Polyfrost/OneLauncher/releases/latest).
 
 | Windows (x86_64 & ARM64) | macOS (Intel & Apple Silicon) | Linux (x86_64)                                          |
 |--------------------------|-------------------------------|---------------------------------------------------------|
@@ -39,7 +40,7 @@ cd Downloads
 ```
 2. You can then install the package: (change filename with the one you downloaded)
 ```
-flatpak install ./OneClient_2.11.0_linux_x86_64.flatpak 
+flatpak install ./Rustcraft_2.11.0_linux_x86_64.flatpak 
 ```
 </details>
 <details>
@@ -108,7 +109,9 @@ and uses the new entry as the GitHub release body, which is what the launcher's 
 
 ## License and credit
 
-MyLauncher is licensed under **GPL-3.0-only**. It is a fork of [OneLauncher](https://github.com/Polyfrost/OneLauncher) by Polyfrost; all credit for the original launcher, its components and its assets goes to Polyfrost and the OneLauncher contributors. See [`ATTRIBUTION.md`](./ATTRIBUTION.md) for the upstream attribution.
+Rustcraft is licensed under **GPL-3.0-only**. It is inspired by OneClient by Polyfrost and built on [OneLauncher](https://github.com/Polyfrost/OneLauncher); all credit for the original launcher, its components and its assets goes to Polyfrost and the OneLauncher contributors. See [`ATTRIBUTION.md`](./ATTRIBUTION.md) for the upstream attribution.
+
+Source repository: <https://github.com/Penguin-boss/rustcraft-v2>.
 
 ## Code signing
 

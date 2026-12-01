@@ -18,7 +18,7 @@ impl Component for SettingsFeedback {
                     .padding(Gaps::new(0., 0., 8., 0.))
                     .child(
                         label()
-                            .text("Help us improve MyLauncher")
+                            .text("Help us improve Rustcraft")
                             .font_size(text_size(16.))
                             .font_weight(FontWeight::SEMI_BOLD)
                             .color(colors::fg_primary()),

@@ -1,6 +1,6 @@
 [package]
 name = "oneclient_net"
-description = "MyLauncher HTTP transport: retries, throttling, ETag caching and verified downloads"
+description = "Rustcraft HTTP transport: retries, throttling, ETag caching and verified downloads"
 version.workspace = true
 license.workspace = true
 edition.workspace = true

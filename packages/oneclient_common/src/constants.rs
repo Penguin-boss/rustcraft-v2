@@ -20,7 +20,7 @@ pub const CRASH_DATA_URL: &str =
 pub const DISCORD_URL: &str = "https://discord.com/invite/polyfrost";
 
 pub const LAUNCHER_LABEL: &str = concat!(
-    "MyLauncher v",
+    "Rustcraft v",
     env!("CARGO_PKG_VERSION"),
     cfg_select! {
         debug_assertions => " (debug)",

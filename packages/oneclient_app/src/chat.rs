@@ -34,6 +34,12 @@ pub fn expand_shortcodes(text: &str) -> String {
         .into_owned()
 }
 
+/// Poly+ chat, parties, friends and the lobby run on Polyfrost's backend and
+/// authenticate through a Mojang session join, neither of which works with
+/// Rustcraft's Ely.by-only sign-in. The whole social surface is hidden instead
+/// of being shown in a permanently broken state.
+pub const SOCIAL_FEATURES_ENABLED: bool = false;
+
 #[must_use]
 pub fn short_player_id(player: Uuid) -> String {
     player.simple().to_string()[..8].to_string()

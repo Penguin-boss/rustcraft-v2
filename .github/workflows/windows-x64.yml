@@ -29,19 +29,19 @@ jobs:
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@v2
 
-      - name: Build MyLauncher
+      - name: Build Rustcraft
         run: cargo build --release --locked --bin oneclient_app --target x86_64-pc-windows-msvc
 
       - name: Prepare the executable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item "target/x86_64-pc-windows-msvc/release/oneclient_app.exe" "dist/MyLauncher.exe"
+          Copy-Item "target/x86_64-pc-windows-msvc/release/oneclient_app.exe" "dist/Rustcraft.exe"
           Get-ChildItem dist
 
       - name: Upload the Windows x64 executable
         uses: actions/upload-artifact@v4
         with:
-          name: MyLauncher-windows-x64
-          path: dist/MyLauncher.exe
+          name: Rustcraft-windows-x64
+          path: dist/Rustcraft.exe
           if-no-files-found: error

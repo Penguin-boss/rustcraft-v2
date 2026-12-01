@@ -1,6 +1,6 @@
 [package]
 name = "oneclient_db"
-description = "MyLauncher SQLx database layer"
+description = "Rustcraft SQLx database layer"
 version.workspace = true
 license.workspace = true
 edition.workspace = true

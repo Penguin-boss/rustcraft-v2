@@ -1,7 +1,7 @@
 //! Credentials live in the OS keychain, never in `auth.json`.
 //!
 //! Windows uses the Credential Manager through the `keyring` crate. Other
-//! targets (not shipped by MyLauncher today) fall back to the crate's in-memory
+//! targets (not shipped by Rustcraft today) fall back to the crate's in-memory
 //! store, so tokens are still never written to disk.
 
 use serde::{Deserialize, Serialize};
@@ -9,7 +9,9 @@ use uuid::Uuid;
 
 use crate::error::{AuthError, AuthResult};
 
-const SERVICE: &str = "org.mylauncher.MyLauncher";
+// Changing this invalidates every previously saved session: accounts stored
+// under the old service name will show as signed out and must sign in again.
+const SERVICE: &str = "org.rustcraft.Rustcraft";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct Secrets {

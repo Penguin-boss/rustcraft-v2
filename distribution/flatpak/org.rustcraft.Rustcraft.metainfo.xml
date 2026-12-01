@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>org.mylauncher.MyLauncher</id>
-  <name>MyLauncher</name>
+  <id>org.rustcraft.Rustcraft</id>
+  <name>Rustcraft</name>
   <summary>Low-end-friendly open source Minecraft launcher with Ely.by sign-in</summary>
-  <developer id="org.polyfrost">
-    <name>Polyfrost Inc.</name>
+  <developer id="org.rustcraft">
+    <name>Rustcraft contributors</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
   <description>
-    <p>MyLauncher is a fork of Polyfrost's OneLauncher with Ely.by sign-in and a low-performance mode for 4 GB machines.</p>
+    <p>Rustcraft is an open source Minecraft launcher with Ely.by sign-in and a low-performance mode for 4 GB machines. Inspired by OneClient by Polyfrost and licensed under GPL-3.0.</p>
   </description>
-  <launchable type="desktop-id">org.mylauncher.MyLauncher.desktop</launchable>
-  <url type="homepage">https://polyfrost.org/projects/oneclient</url>
+  <launchable type="desktop-id">org.rustcraft.Rustcraft.desktop</launchable>
+  <url type="homepage">https://github.com/Penguin-boss/rustcraft-v2</url>
   <url type="bugtracker">https://github.com/Polyfrost/OneLauncher/issues</url>
   <url type="vcs-browser">https://github.com/Polyfrost/OneLauncher</url>
   <content_rating type="oars-1.1"/>

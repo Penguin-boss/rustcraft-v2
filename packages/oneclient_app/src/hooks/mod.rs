@@ -215,6 +215,9 @@ pub fn use_share_progress(cluster_id: i64) -> Option<crate::state::ShareProgress
 }
 
 pub fn use_chat_allowed() -> bool {
+    if !crate::chat::SOCIAL_FEATURES_ENABLED {
+        return false;
+    }
     let settings = use_radio(AppChannel::Settings);
     crate::chat::chat_allowed(
         &settings.read().settings.settings,

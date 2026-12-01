@@ -5,16 +5,17 @@ members = [
 resolver = "3"
 
 [workspace.package]
+# Original OneClient/OneLauncher authors (GPL-3.0 attribution).
 authors = [
   "Polyfrost",
   "Polyfrost Contributors",
 ]
-documentation = "https://github.com/Polyfrost/OneLauncher"
+documentation = "https://github.com/Penguin-boss/rustcraft-v2"
 edition = "2024"
-homepage = "https://polyfrost.org/projects/oneclient"
+homepage = "https://github.com/Penguin-boss/rustcraft-v2"
 license = "GPL-3.0-only"
 readme = "README.md"
-repository = "https://github.com/Polyfrost/OneLauncher"
+repository = "https://github.com/Penguin-boss/rustcraft-v2"
 rust-version = "1.97"
 version = "2.13.1"
 

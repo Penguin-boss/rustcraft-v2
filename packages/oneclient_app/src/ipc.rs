@@ -180,9 +180,9 @@ mod imp {
     use tokio::sync::mpsc::UnboundedSender;
 
     #[cfg(not(debug_assertions))]
-    const ENDPOINT: &str = r"\\.\pipe\org.mylauncher.MyLauncher.ipc";
+    const ENDPOINT: &str = r"\\.\pipe\org.rustcraft.Rustcraft.ipc";
     #[cfg(debug_assertions)]
-    const ENDPOINT: &str = r"\\.\pipe\org.mylauncher.MyLauncher-dev.ipc";
+    const ENDPOINT: &str = r"\\.\pipe\org.rustcraft.Rustcraft-dev.ipc";
 
     const ERROR_ACCESS_DENIED: i32 = 5;
     const ERROR_PIPE_BUSY: i32 = 231;

@@ -5,10 +5,11 @@ fn main() {
         res.set_icon("icons/icon.ico");
 
         let version = env!("CARGO_PKG_VERSION");
-        res.set("CompanyName", "Polyfrost Inc.");
-        res.set("ProductName", "MyLauncher");
-        res.set("FileDescription", "MyLauncher");
-        res.set("LegalCopyright", "© 2026 Polyfrost Inc.");
+        res.set("CompanyName", "Rustcraft");
+        res.set("ProductName", "Rustcraft");
+        res.set("FileDescription", "Rustcraft");
+        res.set("LegalCopyright", "© 2026 Rustcraft contributors");
+        // The packager and CI still ship this exact binary name.
         res.set("OriginalFilename", "oneclient_app.exe");
         res.set("InternalName", "oneclient_app");
         res.set("FileVersion", version);

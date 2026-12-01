@@ -491,7 +491,7 @@
     },
     {
       "fixtype": 1,
-      "fix": "Couldn't log in to multiplayer services.\nYour Ely.by session may have expired. Sign in again in MyLauncher, then relaunch Minecraft.",
+      "fix": "Couldn't log in to multiplayer services.\nYour Ely.by session may have expired. Sign in again in Rustcraft, then relaunch Minecraft.",
       "causes": [
         {
           "method": "contains",
