@@ -194,7 +194,7 @@ impl Component for AboutRustcraft {
                 label()
                     .text(tf(
                         "oneclient.settings.about.version",
-                        &[env!("CARGO_PKG_VERSION")],
+                        &[&env!("CARGO_PKG_VERSION")],
                     ))
                     .font_size(text_size(12.))
                     .color(colors::fg_secondary()),
