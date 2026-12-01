@@ -1,7 +1,7 @@
 # HANDOFF - Rustcraft (fork of Polyfrost/OneLauncher)
 
-> STATUS: Steps 1-3 done. Step 4 (final search of the whole workspace) is next.
-> NEXT ACTION: run the leftover greps, fix what is left, list every kept occurrence here.
+> STATUS: All four Rustcraft steps are done and committed.
+> NEXT ACTION: none. CI (`.github/workflows/windows-x64.yml`) is the first real compile; push when ready.
 > The tree cannot be compiled locally (no MSVC linker); GitHub Actions is the first real type-check.
 
 ## 0. Repo facts (read these first)
@@ -71,6 +71,40 @@ Turn OneLauncher into **MyLauncher** with:
 ### Step 3 - credit (DONE)
 - Settings > Launcher now ends with an **About** section (`view/app/settings/launcher.rs`, `AboutRustcraft`): "Rustcraft - inspired by OneClient by Polyfrost. Licensed under GPL-3.0.", the build version, and buttons linking to `https://github.com/Polyfrost/OneLauncher` and the Rustcraft source repo. Strings live under `oneclient.settings.about.*`.
 - README keeps the GPL-3.0-only section, the Polyfrost credit line and the source-repository link.
+
+### Step 4 - final search (DONE)
+Greps run over the whole workspace for `OneClient`, `OneLauncher`, `One Launcher`, `MyLauncher`, `Polyfrost`, `org.polyfrost`, `org.mylauncher`, the old palette hexes and merge markers.
+- **Merge markers**: 0. **Old palette values** (`#2B4BFF`, `#7A64FF`, `#415EFF`, `#A191FF`, `#747DFF`, `#516CFF`, `#11171C`, `#D5DBFF`, `#151C22`, `#1A2229`, `#757883`, `#D0D7F3`): 0.
+- **Translation keys**: 0 missing (a script compared every `"oneclient.*"` literal in Rust against `lang/en_us.json`); removed 12 dead keys (the 9 `oneclient.updater.*` strings for the disabled updater and 4 obsolete Microsoft sign-in strings). 3 unreferenced keys remain on purpose (`common.yes`, `common.no`, `wardrobe.error.no_variant`).
+- **`MyLauncher` / `org.mylauncher`: 0 outside this file.** The counts below exclude HANDOFF.md itself, which keeps the history of the previous rename.
+
+Remaining occurrences and why they were kept (counts exclude HANDOFF.md):
+
+| Pattern | Count | Files | Reason |
+|---|---|---|---|
+| `OneClient` | 190 | 63 | Internal identifiers and data paths (see breakdown below) |
+| `OneLauncher` | 31 | 16 | Attribution, upstream URLs, release tooling |
+| `Polyfrost` | 56 | 25 | Attribution, consent/status plumbing, upstream URLs |
+| `org.polyfrost` | 8 | 2 | AUR package id + a Java package matcher in `crashes.json` |
+| `MyLauncher` / `org.mylauncher` | 0 | 0 | Fully replaced |
+
+`OneClient` breakdown: **internal identifiers** (`ClusterKind::OneClient`, `TypeChoice::OneClient`, `ExportMode::OneClient`, `Filter::OneClient`, `OneClientApp`, `ONECLIENT_STEPS`, `OneClientVersion`, `ONECLIENT_*` env vars) ~91 across app/db/cluster; **data directory and migration** (`paths::APPLICATION = "OneClient"`, `settings::data_dir::FOLDER_NAME`, `MigrationSource::OneClientV1`, `join("OneClient")`, `launchers/oneclient_v1.rs` fixtures) ~59; **test fixtures** that mimic real Polyfrost bundle names (`"OneClient 1.21.11 Fabric [...]"`) and test paths (~26); plus a handful of doc comments.
+
+Specific kept files and reasons:
+- `README.md`, `ATTRIBUTION.md`, `LICENSE`, `Cargo.toml` `authors`: Polyfrost attribution required by GPL-3.0 (and by the credit step).
+- `CONTRIBUTING.md`, `CHANGELOG.md`: repository documentation/history, not shipped in the app.
+- `packages/oneclient_app/lang/en_us.json`: the About credit ("Rustcraft - inspired by OneClient by Polyfrost...") and the onboarding copyright line ("Design © 2026 Polyfrost. All rights reserved.") - an existing copyright notice that must not be removed.
+- `packages/oneclient_app/src/constants.rs`: `UPDATER_ENDPOINT`/`RELEASES_URL` (GitHub Polyfrost URLs) - dead now that the updater is disabled, kept for reference.
+- `packages/oneclient_app/src/view/app/settings/launcher.rs`, `distribution/flatpak/*.metainfo.xml`: credit links to the upstream project.
+- `packages/oneclient_app/src/platform.rs`, `core/src/changelog.rs`, `common/src/constants.rs` (`DISCORD_URL`), `net/src/status.rs`: upstream support/status/changelog URLs kept on purpose.
+- `packages/oneclient_common/src/paths.rs` (`ORGANIZATION = "Polyfrost"`): the on-disk data directory; renaming would orphan every install.
+- `packages/oneclient_core/src/sync/http.rs`, `sharing/http.rs`, `settings/exts`: `store.name() == "polyfrost"` is persisted in the sync/share ledger.
+- `packages/oneclient_core/assets/crashes.json`: matches the real Java package `org.polyfrost.vanillahud` in user crash logs; also the `account.xbox.com` remedies were replaced in the earlier step.
+- `packages/oneclient_app/src/components/status_bar.rs`, `view/app/debug.rs`: the `polyfrost_up` service probe (URL-driven) and its debug simulator; `chat.rs` has one doc comment naming Polyfrost's backend.
+- `distribution/aur/*`, `distribution/copr/*`, `nix/package.nix`, `flake.nix`, `knope.toml`: upstream packaging/release tooling that points at the old artifacts; not used by the Windows workflow.
+- `packages/oneclient_app/distribution/Info.plist`: `CFBundleIconName` still names the macOS asset catalog `OneClient.icon` (unused on Windows).
+- `packages/oneclient_app/Cargo.toml`: the NSIS migration still deletes the old `OneClient.exe` binary on upgrade.
+- `Cargo.lock`: contains the `polyfrost.org` homepage copied into a crate's metadata.
 
 ### Polyfrost URLs kept on purpose (not changed)
 - Updater/RELEASES: `github.com/Polyfrost/OneLauncher/releases/latest` (+ `latest.json`, pubkey) - dead code now that the updater is disabled, kept for reference.

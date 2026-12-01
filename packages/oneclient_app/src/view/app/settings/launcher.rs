@@ -168,8 +168,12 @@ struct AboutRustcraft;
 
 impl Component for AboutRustcraft {
     fn render(&self) -> impl IntoElement {
-        let open_upstream = |_| open_url("https://github.com/Polyfrost/OneLauncher");
-        let open_source = |_| open_url("https://github.com/Penguin-boss/rustcraft-v2");
+        let open_upstream = |_: Event<PressEventData>| {
+            open_url("https://github.com/Polyfrost/OneLauncher");
+        };
+        let open_source = |_: Event<PressEventData>| {
+            open_url("https://github.com/Penguin-boss/rustcraft-v2");
+        };
 
         rect()
             .vertical()
